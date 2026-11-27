@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/NasijGradProject.Application/NasijGradProject.Application.csproj" />
+    <Project Path="src/Core/NasijGradProject.Domain/NasijGradProject.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/NasijGradProject.Infrastructure/NasijGradProject.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Presentation/">
+    <Project Path="src/Presentation/NasijGradProject.API/NasijGradProject.API.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NasijGradProject.Tests/NasijGradProject.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,24 @@
+namespace NasijGradProject.Domain.Localization;
+
+public static class ErrorCodes
+{
+    public const string Unauthorized = "unauthorized";
+    public const string Forbidden = "forbidden";
+    public const string NotFound = "not_found";
+    public const string BadRequest = "bad_request";
+    public const string ServerError = "server_error";
+    public const string RouteNotFound = "route_not_found";
+    public const string ValidationError = "validation_error";
+    public const string FieldRequired = "field_required";
+    public const string InvalidValue = "invalid_value";
+    public const string TooManyRequests = "too_many_requests";
+    public const string EmailTaken = "email_taken";
+    public const string AccountInactive = "account_inactive";
+    public const string RoleNotSeeded = "role_not_seeded";
+    public const string CurrentUserNotFound = "current_user_not_found";
+    public const string InvalidCredentials = "invalid_credentials";
+    public const string EmailNotVerified = "email_not_verified";
+    public const string OtpInvalid = "otp_invalid";
+    public const string OtpExpired = "otp_expired";
+    public const string ResetInvalid = "reset_invalid";
+}

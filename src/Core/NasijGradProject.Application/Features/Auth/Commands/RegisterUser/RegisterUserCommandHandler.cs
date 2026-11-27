@@ -1,0 +1,112 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using MediatR;
+using NasijGradProject.Application.Common.Interfaces;
+using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Domain.Entities;
+using NasijGradProject.Domain.Enums;
+using NasijGradProject.Domain.Exceptions;
+using NasijGradProject.Domain.Localization;
+
+namespace NasijGradProject.Application.Features.Auth.Commands.RegisterUser;
+
+public sealed class RegisterUserCommandHandler(
+    IApplicationDbContext db,
+    IApplicationReadDbContext readDb,
+    IPasswordHasher<UserAccount> passwordHasher,
+    ILogger<RegisterUserCommandHandler> logger) : IRequestHandler<RegisterUserCommand, RegisterUserResponse>
+{
+    public async Task<RegisterUserResponse> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
+    {
+        var email = request.Email.Trim();
+        var normalizedEmail = email.ToUpperInvariant();
+
+        if (await db.Users.AnyAsync(x => x.NormalizedEmail == normalizedEmail, cancellationToken))
+            throw new ConflictException(ErrorCodes.EmailTaken);
+
+        var roleName = request.Role.ToString();
+        var identityRole = await db.Roles
+            .FirstOrDefaultAsync(x => x.NormalizedName == roleName.ToUpperInvariant(), cancellationToken)
+            ?? throw new BadRequestException(ErrorCodes.RoleNotSeeded);
+
+        var user = CreateUser(request, email, normalizedEmail);
+        user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
+
+        db.Users.Add(user);
+        db.UserRoles.Add(new IdentityUserRole<Guid>
+        {
+            UserId = user.Id,
+            RoleId = identityRole.Id
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await UserSummarySync.UpsertAsync(readDb, user, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Registered user {UserId} but failed to sync the read model", user.Id);
+        }
+
+        return new RegisterUserResponse(user.Id, user.Name, user.Email, user.Role, user.AccountStatus);
+    }
+
+    private static UserAccount CreateUser(RegisterUserCommand request, string email, string normalizedEmail)
+    {
+        switch (request.Role)
+        {
+            case Role.Customer:
+                return new Customer
+                {
+                    Name = request.Name.Trim(),
+                    Email = email,
+                    NormalizedEmail = normalizedEmail,
+                    PhoneNumber = request.PhoneNumber?.Trim(),
+                    AccountStatus = AccountStatus.Active,
+                    Role = Role.Customer,
+                    CustomerType = request.CustomerType ?? throw new BadRequestException(ErrorCodes.BadRequest),
+                    Preferences = request.Preferences?.Trim()
+                };
+
+            case Role.Designer:
+                return new Designer
+                {
+                    Name = request.Name.Trim(),
+                    Email = email,
+                    NormalizedEmail = normalizedEmail,
+                    PhoneNumber = request.PhoneNumber?.Trim(),
+                    AccountStatus = AccountStatus.Active,
+                    Role = Role.Designer,
+                    Specialization = request.Specialization?.Trim()
+                        ?? throw new BadRequestException(ErrorCodes.BadRequest),
+                    Bio = request.Bio?.Trim(),
+                    ExperienceYears = request.ExperienceYears ?? 0
+                };
+
+            case Role.Factory:
+                return new Factory
+                {
+                    Name = request.Name.Trim(),
+                    Email = email,
+                    NormalizedEmail = normalizedEmail,
+                    PhoneNumber = request.PhoneNumber?.Trim(),
+                    AccountStatus = AccountStatus.Active,
+                    Role = Role.Factory,
+                    FactoryName = request.FactoryName?.Trim()
+                        ?? throw new BadRequestException(ErrorCodes.BadRequest),
+                    Country = request.Country?.Trim()
+                        ?? throw new BadRequestException(ErrorCodes.BadRequest),
+                    City = request.City?.Trim()
+                        ?? throw new BadRequestException(ErrorCodes.BadRequest),
+                    Address = request.Address?.Trim(),
+                    ProductionCapacityPerMonth = request.ProductionCapacityPerMonth ?? 0
+                };
+
+            default:
+                throw new BadRequestException(ErrorCodes.BadRequest);
+        }
+    }
+}
