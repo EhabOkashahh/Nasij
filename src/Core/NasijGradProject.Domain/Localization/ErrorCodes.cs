@@ -21,4 +21,5 @@ public static class ErrorCodes
     public const string OtpInvalid = "otp_invalid";
     public const string OtpExpired = "otp_expired";
     public const string ResetInvalid = "reset_invalid";
+    public const string OtpRequestAccepted = "otp_request_accepted";
 }

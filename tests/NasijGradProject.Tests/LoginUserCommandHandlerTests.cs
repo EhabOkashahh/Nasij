@@ -72,6 +72,20 @@ public class LoginUserCommandHandlerTests
         await act.Should().ThrowAsync<UnAuthorizedException>();
     }
 
+    [Fact]
+    public async Task Handle_PendingVerification_ThrowsForbidden()
+    {
+        await using var writeDb = TestDb.CreateWriteDb();
+        await using var readDb = TestDb.CreateReadDb();
+
+        var user = await CreateUserAsync(writeDb, AccountStatus.PendingVerification);
+        var (handler, _) = CreateHandler(writeDb, readDb);
+
+        var act = () => handler.Handle(new LoginUserCommand(user.Email, Password), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+    }
+
     private static async Task<UserAccount> CreateUserAsync(
         Infrastructure.Persistence.Write.WriteDbContext writeDb,
         AccountStatus status)

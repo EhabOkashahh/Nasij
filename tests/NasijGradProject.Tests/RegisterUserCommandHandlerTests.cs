@@ -2,10 +2,12 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Features.Auth.Commands.RegisterUser;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
+using NasijGradProject.Domain.Interfaces;
 using NSubstitute;
 
 namespace NasijGradProject.Tests;
@@ -15,17 +17,18 @@ public class RegisterUserCommandHandlerTests
     private const string Password = "Str0ng!Pass";
 
     [Fact]
-    public async Task Handle_Customer_CreatesCustomerAndReadSummary()
+    public async Task Handle_Customer_CreatesPendingCustomerAndSendsVerificationEmail()
     {
         await using var writeDb = TestDb.CreateWriteDb();
         await using var readDb = TestDb.CreateReadDb();
         await TestDb.SeedRolesAsync(writeDb);
 
-        var handler = CreateHandler(writeDb, readDb);
+        var (handler, otpService, emailSender) = CreateHandler(writeDb, readDb);
 
         var response = await handler.Handle(CustomerCommand(), CancellationToken.None);
 
         response.Role.Should().Be(Role.Customer);
+        response.AccountStatus.Should().Be(AccountStatus.PendingVerification);
 
         var user = await writeDb.Users.SingleAsync();
         user.Should().BeOfType<Customer>();
@@ -33,8 +36,19 @@ public class RegisterUserCommandHandlerTests
 
         var summary = await readDb.UserSummaries.SingleAsync();
         summary.Id.Should().Be(response.Id);
+        summary.AccountStatus.Should().Be(AccountStatus.PendingVerification);
         summary.CustomerType.Should().Be(CustomerType.Business);
         summary.Preferences.Should().Be("Prefers linen");
+
+        _ = otpService.Received(1).IssueAsync(
+            user.Email,
+            OtpPurpose.EmailVerification,
+            Arg.Any<CancellationToken>());
+        await emailSender.Received(1).SendAsync(
+            user.Email,
+            Arg.Is<string>(subject => subject.Contains("Verify")),
+            Arg.Is<string>(body => body.Contains("123456")),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -44,9 +58,11 @@ public class RegisterUserCommandHandlerTests
         await using var readDb = TestDb.CreateReadDb();
         await TestDb.SeedRolesAsync(writeDb);
 
-        var handler = CreateHandler(writeDb, readDb);
+        var (handler, _, _) = CreateHandler(writeDb, readDb);
 
         var response = await handler.Handle(DesignerCommand(), CancellationToken.None);
+
+        response.AccountStatus.Should().Be(AccountStatus.PendingVerification);
 
         var user = await writeDb.Users.SingleAsync();
         user.Should().BeOfType<Designer>();
@@ -65,9 +81,11 @@ public class RegisterUserCommandHandlerTests
         await using var readDb = TestDb.CreateReadDb();
         await TestDb.SeedRolesAsync(writeDb);
 
-        var handler = CreateHandler(writeDb, readDb);
+        var (handler, _, _) = CreateHandler(writeDb, readDb);
 
         var response = await handler.Handle(FactoryCommand(), CancellationToken.None);
+
+        response.AccountStatus.Should().Be(AccountStatus.PendingVerification);
 
         var user = await writeDb.Users.SingleAsync();
         user.Should().BeOfType<Factory>();
@@ -88,7 +106,7 @@ public class RegisterUserCommandHandlerTests
         await using var readDb = TestDb.CreateReadDb();
         await TestDb.SeedRolesAsync(writeDb);
 
-        var handler = CreateHandler(writeDb, readDb);
+        var (handler, _, _) = CreateHandler(writeDb, readDb);
         await handler.Handle(CustomerCommand(), CancellationToken.None);
 
         var act = () => handler.Handle(CustomerCommand(), CancellationToken.None);
@@ -96,15 +114,31 @@ public class RegisterUserCommandHandlerTests
         await act.Should().ThrowAsync<ConflictException>();
     }
 
-    private static RegisterUserCommandHandler CreateHandler(
-        Infrastructure.Persistence.Write.WriteDbContext writeDb,
-        Infrastructure.Persistence.Read.ReadDbContext readDb)
+    private static (
+        RegisterUserCommandHandler Handler,
+        IOtpService OtpService,
+        IEmailSender EmailSender) CreateHandler(
+            Infrastructure.Persistence.Write.WriteDbContext writeDb,
+            Infrastructure.Persistence.Read.ReadDbContext readDb)
     {
-        return new RegisterUserCommandHandler(
+        var otpService = Substitute.For<IOtpService>();
+        otpService.IssueAsync(
+                Arg.Any<string>(),
+                Arg.Any<OtpPurpose>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new OtpIssueResult("123456", DateTime.UtcNow.AddMinutes(10)));
+
+        var emailSender = Substitute.For<IEmailSender>();
+
+        var handler = new RegisterUserCommandHandler(
             writeDb,
             readDb,
             new PasswordHasher<UserAccount>(),
+            otpService,
+            emailSender,
             Substitute.For<ILogger<RegisterUserCommandHandler>>());
+
+        return (handler, otpService, emailSender);
     }
 
     private static RegisterUserCommand CustomerCommand() => new(

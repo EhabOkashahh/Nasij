@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +38,9 @@ public sealed class LoginUserCommandHandler(
             user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
         }
 
+        if (user.AccountStatus == AccountStatus.PendingVerification)
+            throw new ForbiddenException(ErrorCodes.EmailNotVerified);
+
         if (user.AccountStatus != AccountStatus.Active)
             throw new UnAuthorizedException(ErrorCodes.AccountInactive);
 
@@ -55,18 +57,6 @@ public sealed class LoginUserCommandHandler(
             logger.LogError(ex, "Logged in user {UserId} but failed to sync the read model", user.Id);
         }
 
-        var expiresAt = tokenService.GetExpiry();
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Name, user.Name),
-            new Claim(ClaimTypes.Role, user.Role.ToString()),
-            new Claim("accountStatus", user.AccountStatus.ToString())
-        };
-
-        var token = tokenService.GenerateAccessToken(claims, expiresAt);
-
-        return new LoginResponse(token, expiresAt, user.Id, user.Name, user.Email, user.Role);
+        return AuthResponseFactory.CreateLoginResponse(tokenService, user);
     }
 }

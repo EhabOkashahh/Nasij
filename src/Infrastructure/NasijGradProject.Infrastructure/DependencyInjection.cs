@@ -1,3 +1,4 @@
+using System.Globalization;
 using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using NasijGradProject.Application.Common.Interfaces;
@@ -44,6 +45,19 @@ public static class DependencyInjection
         services.AddHangfireServer();
         services.AddScoped<IBackgroundJobs, HangfireBackgroundJobService>();
         services.AddSingleton<IDateTime, SystemDateTime>();
+
+        var otpOptions = new OtpOptions
+        {
+            Secret = Environment.GetEnvironmentVariable("OTP_HASH_SECRET")
+                ?? configuration["OTP_HASH_SECRET"]
+                ?? "local-dev-only-otp-secret-change-me-0123456789",
+            TtlMinutes = ParseInt(
+                Environment.GetEnvironmentVariable("OTP_TTL_MINUTES") ?? configuration["OTP_TTL_MINUTES"], 10),
+            MaxAttempts = ParseInt(
+                Environment.GetEnvironmentVariable("OTP_MAX_ATTEMPTS") ?? configuration["OTP_MAX_ATTEMPTS"], 5)
+        };
+        services.AddSingleton(otpOptions);
+        services.AddScoped<IOtpService, OtpService>();
         services.AddHttpClient<ResendEmailService>();
         services.AddScoped<IEmailSender>(sp => sp.GetRequiredService<ResendEmailService>());
         services.AddDistributedMemoryCache();
@@ -51,4 +65,7 @@ public static class DependencyInjection
 
         return services;
     }
+
+    private static int ParseInt(string? value, int fallback) =>
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : fallback;
 }

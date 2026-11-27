@@ -3,8 +3,12 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Application.Features.Auth.Commands.ForgotPassword;
 using NasijGradProject.Application.Features.Auth.Commands.LoginUser;
 using NasijGradProject.Application.Features.Auth.Commands.RegisterUser;
+using NasijGradProject.Application.Features.Auth.Commands.ResetPassword;
+using NasijGradProject.Application.Features.Auth.Commands.ResendVerification;
+using NasijGradProject.Application.Features.Auth.Commands.VerifyEmail;
 using NasijGradProject.Application.Features.Auth.Queries.GetCurrentUser;
 using NasijGradProject.Domain.Exceptions;
 using NasijGradProject.Domain.Localization;
@@ -47,6 +51,48 @@ public sealed class AuthController(ISender sender) : ControllerBase
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken ct)
     {
         var response = await sender.Send(new LoginUserCommand(request.Email, request.Password), ct);
+        return Ok(response);
+    }
+
+    [HttpPost("verify-email")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequest request, CancellationToken ct)
+    {
+        var response = await sender.Send(new VerifyEmailCommand(request.Email, request.Code), ct);
+        return Ok(response);
+    }
+
+    [HttpPost("resend-verification")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthMessageResponse), StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> ResendVerification([FromBody] ResendVerificationRequest request, CancellationToken ct)
+    {
+        var response = await sender.Send(new ResendVerificationCommand(request.Email), ct);
+        return Accepted(response);
+    }
+
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthMessageResponse), StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken ct)
+    {
+        var response = await sender.Send(new ForgotPasswordCommand(request.Email), ct);
+        return Accepted(response);
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken ct)
+    {
+        var response = await sender.Send(new ResetPasswordCommand(
+            request.Email,
+            request.Code,
+            request.NewPassword,
+            request.ConfirmPassword), ct);
         return Ok(response);
     }
 

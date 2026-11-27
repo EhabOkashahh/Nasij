@@ -1,0 +1,48 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using NasijGradProject.Application.Common.Interfaces;
+using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Domain.Enums;
+using NasijGradProject.Domain.Interfaces;
+using NasijGradProject.Domain.Localization;
+
+namespace NasijGradProject.Application.Features.Auth.Commands.ForgotPassword;
+
+public sealed class ForgotPasswordCommandHandler(
+    IApplicationDbContext db,
+    IOtpService otpService,
+    IEmailSender emailSender,
+    ILogger<ForgotPasswordCommandHandler> logger) : IRequestHandler<ForgotPasswordCommand, AuthMessageResponse>
+{
+    public async Task<AuthMessageResponse> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
+    {
+        var normalizedEmail = request.Email.Trim().ToUpperInvariant();
+        var user = await db.Users.FirstOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail, cancellationToken);
+
+        if (user is not null)
+        {
+            var issued = await otpService.IssueAsync(user.Email, OtpPurpose.PasswordReset, cancellationToken);
+            if (issued is not null)
+                await SendAsync(user.Email, issued.Code, cancellationToken);
+        }
+
+        return Accepted();
+    }
+
+    private async Task SendAsync(string email, string code, CancellationToken cancellationToken)
+    {
+        var (subject, body) = EmailTemplates.PasswordReset(code);
+        try
+        {
+            await emailSender.SendAsync(email, subject, body, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to send password reset email to user with email {Email}", email);
+        }
+    }
+
+    private static AuthMessageResponse Accepted() =>
+        new(ErrorMessages.Get(ErrorCodes.OtpRequestAccepted, "en"));
+}

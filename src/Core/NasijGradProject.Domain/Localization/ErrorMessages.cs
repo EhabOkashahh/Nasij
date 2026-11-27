@@ -79,6 +79,10 @@ public static class ErrorMessages
         [ErrorCodes.ResetInvalid] = (
             "This reset request is invalid or has expired. Start again.",
             "طلب الاستعادة غير صالح أو انتهت صلاحيته. ابدأ من جديد."),
+
+        [ErrorCodes.OtpRequestAccepted] = (
+            "If the account exists and no active code is pending, we've sent a code to that email.",
+            "إذا كان الحساب موجودًا ولا يوجد رمز سارٍ بالفعل، فقد أرسلنا رمزًا إلى ذلك البريد الإلكتروني."),
     };
 
     public static string Get(string code, string locale, params object?[] args)

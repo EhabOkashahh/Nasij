@@ -7,6 +7,7 @@ using NasijGradProject.Application.Common.Models;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
+using NasijGradProject.Domain.Interfaces;
 using NasijGradProject.Domain.Localization;
 
 namespace NasijGradProject.Application.Features.Auth.Commands.RegisterUser;
@@ -15,6 +16,8 @@ public sealed class RegisterUserCommandHandler(
     IApplicationDbContext db,
     IApplicationReadDbContext readDb,
     IPasswordHasher<UserAccount> passwordHasher,
+    IOtpService otpService,
+    IEmailSender emailSender,
     ILogger<RegisterUserCommandHandler> logger) : IRequestHandler<RegisterUserCommand, RegisterUserResponse>
 {
     public async Task<RegisterUserResponse> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
@@ -51,7 +54,24 @@ public sealed class RegisterUserCommandHandler(
             logger.LogError(ex, "Registered user {UserId} but failed to sync the read model", user.Id);
         }
 
+        var issued = await otpService.IssueAsync(user.Email, OtpPurpose.EmailVerification, cancellationToken);
+        if (issued is not null)
+            await SendVerificationEmailAsync(user.Email, issued.Code, cancellationToken);
+
         return new RegisterUserResponse(user.Id, user.Name, user.Email, user.Role, user.AccountStatus);
+    }
+
+    private async Task SendVerificationEmailAsync(string email, string code, CancellationToken cancellationToken)
+    {
+        var (subject, body) = EmailTemplates.Verification(code);
+        try
+        {
+            await emailSender.SendAsync(email, subject, body, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to send verification email to user with email {Email}", email);
+        }
     }
 
     private static UserAccount CreateUser(RegisterUserCommand request, string email, string normalizedEmail)
@@ -65,7 +85,7 @@ public sealed class RegisterUserCommandHandler(
                     Email = email,
                     NormalizedEmail = normalizedEmail,
                     PhoneNumber = request.PhoneNumber?.Trim(),
-                    AccountStatus = AccountStatus.Active,
+                    AccountStatus = AccountStatus.PendingVerification,
                     Role = Role.Customer,
                     CustomerType = request.CustomerType ?? throw new BadRequestException(ErrorCodes.BadRequest),
                     Preferences = request.Preferences?.Trim()
@@ -78,7 +98,7 @@ public sealed class RegisterUserCommandHandler(
                     Email = email,
                     NormalizedEmail = normalizedEmail,
                     PhoneNumber = request.PhoneNumber?.Trim(),
-                    AccountStatus = AccountStatus.Active,
+                    AccountStatus = AccountStatus.PendingVerification,
                     Role = Role.Designer,
                     Specialization = request.Specialization?.Trim()
                         ?? throw new BadRequestException(ErrorCodes.BadRequest),
@@ -93,7 +113,7 @@ public sealed class RegisterUserCommandHandler(
                     Email = email,
                     NormalizedEmail = normalizedEmail,
                     PhoneNumber = request.PhoneNumber?.Trim(),
-                    AccountStatus = AccountStatus.Active,
+                    AccountStatus = AccountStatus.PendingVerification,
                     Role = Role.Factory,
                     FactoryName = request.FactoryName?.Trim()
                         ?? throw new BadRequestException(ErrorCodes.BadRequest),

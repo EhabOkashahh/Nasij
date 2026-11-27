@@ -11,6 +11,7 @@ public class WriteDbContext(DbContextOptions<WriteDbContext> options) : DbContex
     public DbSet<UserAccount> Users => Set<UserAccount>();
     public DbSet<IdentityRole<Guid>> Roles => Set<IdentityRole<Guid>>();
     public DbSet<IdentityUserRole<Guid>> UserRoles => Set<IdentityUserRole<Guid>>();
+    public DbSet<OneTimePassword> OneTimePasswords => Set<OneTimePassword>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -23,6 +24,7 @@ public class WriteDbContext(DbContextOptions<WriteDbContext> options) : DbContex
         builder.ApplyConfiguration(new AdminConfiguration());
         builder.ApplyConfiguration(new IdentityRoleConfiguration());
         builder.ApplyConfiguration(new IdentityUserRoleConfiguration());
+        builder.ApplyConfiguration(new OneTimePasswordConfiguration());
     }
 
     public override int SaveChanges()

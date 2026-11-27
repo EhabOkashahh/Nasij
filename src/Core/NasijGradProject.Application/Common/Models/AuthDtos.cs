@@ -29,6 +29,20 @@ public sealed record RegisterUserResponse(
 
 public sealed record LoginRequest(string Email, string Password);
 
+public sealed record VerifyEmailRequest(string Email, string Code);
+
+public sealed record ResendVerificationRequest(string Email);
+
+public sealed record ForgotPasswordRequest(string Email);
+
+public sealed record ResetPasswordRequest(
+    string Email,
+    string Code,
+    string NewPassword,
+    string ConfirmPassword);
+
+public sealed record AuthMessageResponse(string Message);
+
 public sealed record LoginResponse(
     string AccessToken,
     DateTime ExpiresAtUtc,
