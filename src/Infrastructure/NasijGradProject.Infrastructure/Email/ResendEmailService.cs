@@ -1,15 +1,22 @@
 using System.Net.Http.Json;
 using NasijGradProject.Domain.Interfaces;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace NasijGradProject.Infrastructure.Email;
 
-public class ResendEmailService(HttpClient http, ILogger<ResendEmailService> logger) : IEmailSender
+public class ResendEmailService(
+    HttpClient http,
+    IConfiguration configuration,
+    ILogger<ResendEmailService> logger) : IEmailSender
 {
+    private const string DefaultAddress = "onboarding@resend.dev";
+    private const string DisplayName = "Nasij";
+
     public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct)
     {
-        var apiKey = Environment.GetEnvironmentVariable("RESEND_API_KEY");
-        var from = Environment.GetEnvironmentVariable("EMAIL_FROM");
+        var apiKey = configuration["RESEND_API_KEY"];
+        var from = NormalizeFrom(configuration["EMAIL_FROM"]);
 
         if (string.IsNullOrWhiteSpace(apiKey) || apiKey.StartsWith("replace-with"))
         {
@@ -21,7 +28,7 @@ public class ResendEmailService(HttpClient http, ILogger<ResendEmailService> log
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
         request.Content = JsonContent.Create(new
         {
-            from = string.IsNullOrWhiteSpace(from) ? "NasijGradProject <noreply@nasijgradproject.local>" : from,
+            from,
             to = new[] { to },
             subject,
             html = htmlBody
@@ -39,5 +46,15 @@ public class ResendEmailService(HttpClient http, ILogger<ResendEmailService> log
         }
 
         logger.LogInformation("Email to {To} accepted by Resend with status {Status}", to, (int)response.StatusCode);
+    }
+
+    // Resend requires a "Name <address>" shaped sender to show a friendly name in inboxes.
+    // When EMAIL_FROM is a bare address (the common misconfiguration) we add the Nasij name,
+    // so the mail always arrives as "Nasij" instead of "onboarding".
+    private static string NormalizeFrom(string? configured)
+    {
+        var value = string.IsNullOrWhiteSpace(configured) ? DefaultAddress : configured.Trim();
+
+        return value.Contains('<') ? value : $"{DisplayName} <{value}>";
     }
 }
