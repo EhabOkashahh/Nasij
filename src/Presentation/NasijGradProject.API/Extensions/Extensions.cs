@@ -33,6 +33,13 @@ public static class Extensions
 
         var jwtOptions = services.ConfigureJwtOptions();
         services.AddWebServices();
+        services.AddCors(options =>
+        {
+            options.AddPolicy("AllowAll", policy => policy
+                .AllowAnyOrigin()
+                .AllowAnyHeader()
+                .AllowAnyMethod());
+        });
         services.AddInfrastructureServices(configuration);
         services.AddApplicationServices();
         services.ModifyApiBehaviourOptions();
@@ -53,6 +60,8 @@ public static class Extensions
         forwarding.KnownIPNetworks.Clear();
         forwarding.KnownProxies.Clear();
         app.UseForwardedHeaders(forwarding);
+
+        app.UseCors("AllowAll");
 
         app.UseSerilogRequestLogging(options =>
         {
