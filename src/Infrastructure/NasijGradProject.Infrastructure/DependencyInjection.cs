@@ -79,8 +79,9 @@ public static class DependencyInjection
         };
         services.AddSingleton(otpOptions);
         services.AddScoped<IOtpService, OtpService>();
-        services.AddHttpClient<ResendEmailService>();
-        services.AddScoped<IEmailSender>(sp => sp.GetRequiredService<ResendEmailService>());
+        services.AddSingleton(EmailOptions.FromConfiguration(configuration));
+        services.AddSingleton<ISmtpTransport, MailKitSmtpTransport>();
+        services.AddScoped<IEmailSender, SmtpEmailService>();
         services.AddDistributedMemoryCache();
         services.AddHostedService<DatabaseInitializer>();
 
