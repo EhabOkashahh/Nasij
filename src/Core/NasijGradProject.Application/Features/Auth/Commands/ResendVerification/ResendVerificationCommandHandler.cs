@@ -13,6 +13,7 @@ public sealed class ResendVerificationCommandHandler(
     IApplicationDbContext db,
     IOtpService otpService,
     IEmailSender emailSender,
+    OtpOptions otpOptions,
     ILogger<ResendVerificationCommandHandler> logger) : IRequestHandler<ResendVerificationCommand, AuthMessageResponse>
 {
     public async Task<AuthMessageResponse> Handle(ResendVerificationCommand request, CancellationToken cancellationToken)
@@ -32,7 +33,7 @@ public sealed class ResendVerificationCommandHandler(
 
     private async Task SendAsync(string email, string code, CancellationToken cancellationToken)
     {
-        var (subject, body) = EmailTemplates.Verification(code);
+        var (subject, body) = EmailTemplates.Verification(code, otpOptions.TtlMinutes);
         try
         {
             await emailSender.SendAsync(email, subject, body, cancellationToken);

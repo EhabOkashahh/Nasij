@@ -18,6 +18,7 @@ public sealed class RegisterUserCommandHandler(
     IPasswordHasher<UserAccount> passwordHasher,
     IOtpService otpService,
     IEmailSender emailSender,
+    OtpOptions otpOptions,
     ILogger<RegisterUserCommandHandler> logger) : IRequestHandler<RegisterUserCommand, RegisterUserResponse>
 {
     public async Task<RegisterUserResponse> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
@@ -68,7 +69,7 @@ public sealed class RegisterUserCommandHandler(
 
     private async Task SendVerificationEmailAsync(string email, string code, CancellationToken cancellationToken)
     {
-        var (subject, body) = EmailTemplates.Verification(code);
+        var (subject, body) = EmailTemplates.Verification(code, otpOptions.TtlMinutes);
         try
         {
             await emailSender.SendAsync(email, subject, body, cancellationToken);

@@ -13,6 +13,7 @@ public sealed class ForgotPasswordCommandHandler(
     IApplicationDbContext db,
     IOtpService otpService,
     IEmailSender emailSender,
+    OtpOptions otpOptions,
     ILogger<ForgotPasswordCommandHandler> logger) : IRequestHandler<ForgotPasswordCommand, AuthMessageResponse>
 {
     public async Task<AuthMessageResponse> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
@@ -32,7 +33,7 @@ public sealed class ForgotPasswordCommandHandler(
 
     private async Task SendAsync(string email, string code, CancellationToken cancellationToken)
     {
-        var (subject, body) = EmailTemplates.PasswordReset(code);
+        var (subject, body) = EmailTemplates.PasswordReset(code, otpOptions.TtlMinutes);
         try
         {
             await emailSender.SendAsync(email, subject, body, cancellationToken);

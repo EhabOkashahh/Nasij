@@ -47,7 +47,7 @@ public class RegisterUserCommandHandlerTests
             Arg.Any<CancellationToken>());
         await emailSender.Received(1).SendAsync(
             user.Email,
-            Arg.Is<string>(subject => subject.Contains("Verify")),
+            Arg.Is<string>(subject => subject.Contains("verification", StringComparison.OrdinalIgnoreCase)),
             Arg.Is<string>(body => body.Contains("123456")),
             Arg.Any<CancellationToken>());
     }
@@ -173,6 +173,7 @@ public class RegisterUserCommandHandlerTests
             new PasswordHasher<UserAccount>(),
             otpService,
             emailSender,
+            new OtpOptions { Secret = "test-otp-secret", TtlMinutes = 10, MaxAttempts = 5 },
             Substitute.For<ILogger<RegisterUserCommandHandler>>());
 
         return (handler, otpService, emailSender);

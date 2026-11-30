@@ -55,7 +55,8 @@ public class AuthOtpCommandHandlerTests
         var emailSender = Substitute.For<IEmailSender>();
 
         var handler = new ForgotPasswordCommandHandler(
-            writeDb, otpService, emailSender, Substitute.For<ILogger<ForgotPasswordCommandHandler>>());
+            writeDb, otpService, emailSender, TestOtpOptions(),
+            Substitute.For<ILogger<ForgotPasswordCommandHandler>>());
 
         var response = await handler.Handle(new ForgotPasswordCommand(Email), CancellationToken.None);
 
@@ -74,7 +75,8 @@ public class AuthOtpCommandHandlerTests
         var emailSender = Substitute.For<IEmailSender>();
 
         var handler = new ForgotPasswordCommandHandler(
-            writeDb, otpService, emailSender, Substitute.For<ILogger<ForgotPasswordCommandHandler>>());
+            writeDb, otpService, emailSender, TestOtpOptions(),
+            Substitute.For<ILogger<ForgotPasswordCommandHandler>>());
 
         await handler.Handle(new ForgotPasswordCommand(Email), CancellationToken.None);
 
@@ -82,7 +84,7 @@ public class AuthOtpCommandHandlerTests
             Email, OtpPurpose.PasswordReset, Arg.Any<CancellationToken>());
         await emailSender.Received(1).SendAsync(
             Email,
-            Arg.Is<string>(subject => subject.Contains("Reset")),
+            Arg.Is<string>(subject => subject.Contains("reset", StringComparison.OrdinalIgnoreCase)),
             Arg.Is<string>(body => body.Contains("123456")),
             Arg.Any<CancellationToken>());
     }
@@ -99,7 +101,8 @@ public class AuthOtpCommandHandlerTests
         var emailSender = Substitute.For<IEmailSender>();
 
         var handler = new ResendVerificationCommandHandler(
-            writeDb, otpService, emailSender, Substitute.For<ILogger<ResendVerificationCommandHandler>>());
+            writeDb, otpService, emailSender, TestOtpOptions(),
+            Substitute.For<ILogger<ResendVerificationCommandHandler>>());
 
         var response = await handler.Handle(new ResendVerificationCommand(Email), CancellationToken.None);
 
@@ -160,6 +163,13 @@ public class AuthOtpCommandHandlerTests
         await UserSummarySync.UpsertAsync(readDb, user, CancellationToken.None);
         return user;
     }
+
+    private static OtpOptions TestOtpOptions() => new()
+    {
+        Secret = "test-otp-secret",
+        TtlMinutes = 10,
+        MaxAttempts = 5
+    };
 
     private static IOtpService CreateOtpService()
     {
