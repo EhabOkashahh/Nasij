@@ -28,6 +28,11 @@ public sealed class RegisterUserCommandHandler(
         if (await db.Users.AnyAsync(x => x.NormalizedEmail == normalizedEmail, cancellationToken))
             throw new ConflictException(ErrorCodes.EmailTaken);
 
+        var phoneNumber = request.PhoneNumber?.Trim();
+        if (!string.IsNullOrWhiteSpace(phoneNumber) &&
+            await db.Users.AnyAsync(x => x.PhoneNumber == phoneNumber, cancellationToken))
+            throw new ConflictException(ErrorCodes.PhoneTaken);
+
         var roleName = request.Role.ToString();
         var identityRole = await db.Roles
             .FirstOrDefaultAsync(x => x.NormalizedName == roleName.ToUpperInvariant(), cancellationToken)

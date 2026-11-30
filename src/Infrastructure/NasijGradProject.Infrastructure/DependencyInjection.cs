@@ -63,7 +63,7 @@ public static class DependencyInjection
             .UsePostgreSqlStorage(options =>
                 options.UseNpgsqlConnection(hangfireConnection),
                 new PostgreSqlStorageOptions { SchemaName = "hangfire" }));
-        services.AddHangfireServer();
+        services.AddHangfireServer(options => options.WorkerCount = 1);
         services.AddScoped<IBackgroundJobs, HangfireBackgroundJobService>();
         services.AddSingleton<IDateTime, SystemDateTime>();
 
@@ -98,7 +98,7 @@ public static class DependencyInjection
         var trimmed = value.Trim();
         if (!trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
             !trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
-            return trimmed;
+            return ApplyPoolLimits(trimmed);
 
         var uri = new Uri(trimmed);
         var userInfo = uri.UserInfo.Split(':', 2);
@@ -120,7 +120,7 @@ public static class DependencyInjection
 
         var query = uri.Query.TrimStart('?');
         if (string.IsNullOrWhiteSpace(query))
-            return builder.ConnectionString;
+            return ApplyPoolLimits(builder.ConnectionString);
 
         foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -134,6 +134,17 @@ public static class DependencyInjection
 
             builder[key] = raw;
         }
+
+        return ApplyPoolLimits(builder.ConnectionString);
+    }
+
+    // Supabase's session pooler allows only 15 concurrent clients. The app, both DbContexts and
+    // Hangfire share one Npgsql pool per connection string, so cap it well below that limit.
+    private static string ApplyPoolLimits(string connectionString)
+    {
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+        if (!builder.ContainsKey("Maximum Pool Size"))
+            builder.MaxPoolSize = 8;
 
         return builder.ConnectionString;
     }

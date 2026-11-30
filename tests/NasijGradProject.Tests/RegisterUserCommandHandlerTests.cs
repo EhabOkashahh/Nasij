@@ -8,6 +8,7 @@ using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
 using NasijGradProject.Domain.Interfaces;
+using NasijGradProject.Domain.Localization;
 using NSubstitute;
 
 namespace NasijGradProject.Tests;
@@ -111,7 +112,43 @@ public class RegisterUserCommandHandlerTests
 
         var act = () => handler.Handle(CustomerCommand(), CancellationToken.None);
 
-        await act.Should().ThrowAsync<ConflictException>();
+        var exception = await act.Should().ThrowAsync<ConflictException>();
+        exception.And.Code.Should().Be(ErrorCodes.EmailTaken);
+    }
+
+    [Fact]
+    public async Task Handle_DuplicatePhone_ThrowsConflictWithPhoneTakenCode()
+    {
+        await using var writeDb = TestDb.CreateWriteDb();
+        await using var readDb = TestDb.CreateReadDb();
+        await TestDb.SeedRolesAsync(writeDb);
+
+        var (handler, _, _) = CreateHandler(writeDb, readDb);
+        await handler.Handle(CustomerCommand(), CancellationToken.None);
+
+        var duplicatePhone = CustomerCommand() with { Email = "customer2@nasij.local" };
+        var act = () => handler.Handle(duplicatePhone, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<ConflictException>();
+        exception.And.Code.Should().Be(ErrorCodes.PhoneTaken);
+        (await writeDb.Users.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Handle_PhoneWithWhitespace_DoesNotCreateDuplicate()
+    {
+        await using var writeDb = TestDb.CreateWriteDb();
+        await using var readDb = TestDb.CreateReadDb();
+        await TestDb.SeedRolesAsync(writeDb);
+
+        var (handler, _, _) = CreateHandler(writeDb, readDb);
+        await handler.Handle(CustomerCommand(), CancellationToken.None);
+
+        var padded = CustomerCommand() with { Email = "customer3@nasij.local", PhoneNumber = "  +1000000001  " };
+        var act = () => handler.Handle(padded, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<ConflictException>();
+        exception.And.Code.Should().Be(ErrorCodes.PhoneTaken);
     }
 
     private static (

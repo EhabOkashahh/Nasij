@@ -48,6 +48,10 @@ public static class ErrorMessages
             "This email address is already registered. Try signing in instead.",
             "هذا البريد الإلكتروني مسجّل بالفعل. حاول تسجيل الدخول بدلًا من ذلك."),
 
+        [ErrorCodes.PhoneTaken] = (
+            "This phone number is already registered to another account.",
+            "رقم الهاتف هذا مسجّل بالفعل في حساب آخر."),
+
         [ErrorCodes.AccountInactive] = (
             "This account is not active. Contact support for help.",
             "هذا الحساب غير نشط. تواصل مع الدعم للمساعدة."),
