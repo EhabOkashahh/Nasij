@@ -76,8 +76,7 @@ jobs:
           docker run -d --name nasijgradproject-smoke \
             -e ASPNETCORE_ENVIRONMENT=Production \
             -e JWT_SECRET_KEY=ci-smoke-test-key-at-least-32-characters-long \
-            -e DB_CONNECTION_WRITE='Server=127.0.0.1,1433;Database=NasijGradProjectDb;User Id=sa;Password=Pass123!;Encrypt=False;TrustServerCertificate=True;' \
-            -e DB_CONNECTION_READ='Server=127.0.0.1,1433;Database=NasijGradProjectDb;User Id=sa;Password=Pass123!;Encrypt=False;TrustServerCertificate=True;' \
+            -e DIRECT_URL='Host=127.0.0.1;Port=54329;Database=postgres;Username=postgres;Password=ci-smoke;SSL Mode=Disable;Timeout=2;Command Timeout=2' \
             -p 8080:8080 \
             nasijgradproject-api:ci
 

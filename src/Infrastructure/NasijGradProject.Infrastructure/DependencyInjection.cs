@@ -1,5 +1,6 @@
 using System.Globalization;
 using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Identity;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Domain.Contracts;
@@ -24,15 +25,28 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        var writeConnection = Environment.GetEnvironmentVariable("DB_CONNECTION_WRITE")
-            ?? configuration.GetConnectionString("Write")
-            ?? configuration.GetConnectionString("Default");
-        var readConnection = Environment.GetEnvironmentVariable("DB_CONNECTION_READ")
-            ?? configuration.GetConnectionString("Read")
+        var directUrl = NormalizeConnectionString(
+            Environment.GetEnvironmentVariable("DIRECT_URL") ?? configuration["DIRECT_URL"]);
+        var databaseUrl = NormalizeConnectionString(
+            Environment.GetEnvironmentVariable("DATABASE_URL") ?? configuration["DATABASE_URL"]);
+
+        var writeConnection = NormalizeConnectionString(Environment.GetEnvironmentVariable("DB_CONNECTION_WRITE"))
+            ?? NormalizeConnectionString(configuration.GetConnectionString("Write"))
+            ?? directUrl
+            ?? databaseUrl
+            ?? NormalizeConnectionString(configuration.GetConnectionString("Default"));
+        var readConnection = NormalizeConnectionString(Environment.GetEnvironmentVariable("DB_CONNECTION_READ"))
+            ?? NormalizeConnectionString(configuration.GetConnectionString("Read"))
+            ?? directUrl
+            ?? databaseUrl
             ?? writeConnection;
 
-        services.AddDbContext<WriteDbContext>(options => options.UseSqlServer(writeConnection));
-        services.AddDbContext<ReadDbContext>(options => options.UseSqlServer(readConnection));
+        if (string.IsNullOrWhiteSpace(writeConnection))
+            throw new InvalidOperationException(
+                "No database connection configured. Set DIRECT_URL, DATABASE_URL, or DB_CONNECTION_WRITE/DB_CONNECTION_READ.");
+
+        services.AddDbContext<WriteDbContext>(options => options.UseNpgsql(writeConnection));
+        services.AddDbContext<ReadDbContext>(options => options.UseNpgsql(readConnection));
 
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<WriteDbContext>());
         services.AddScoped<IApplicationReadDbContext>(sp => sp.GetRequiredService<ReadDbContext>());
@@ -41,7 +55,14 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ICacheService, CacheService>();
         services.AddScoped<ITokenService, JwtTokenService>();
-        services.AddHangfire(config => config.UseSqlServerStorage(writeConnection));
+        var hangfireConnection = directUrl ?? writeConnection!;
+        services.AddHangfire(config => config
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UsePostgreSqlStorage(options =>
+                options.UseNpgsqlConnection(hangfireConnection),
+                new PostgreSqlStorageOptions { SchemaName = "hangfire" }));
         services.AddHangfireServer();
         services.AddScoped<IBackgroundJobs, HangfireBackgroundJobService>();
         services.AddSingleton<IDateTime, SystemDateTime>();
@@ -68,4 +89,52 @@ public static class DependencyInjection
 
     private static int ParseInt(string? value, int fallback) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : fallback;
+
+    private static string? NormalizeConnectionString(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var trimmed = value.Trim();
+        if (!trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
+            !trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+            return trimmed;
+
+        var uri = new Uri(trimmed);
+        var userInfo = uri.UserInfo.Split(':', 2);
+        var user = Uri.UnescapeDataString(userInfo[0]);
+        var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty;
+        var database = uri.AbsolutePath.Trim('/');
+        if (string.IsNullOrWhiteSpace(database))
+            database = "postgres";
+
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.IsDefaultPort ? 5432 : uri.Port,
+            Database = database,
+            Username = user,
+            Password = password,
+            SslMode = Npgsql.SslMode.Require
+        };
+
+        var query = uri.Query.TrimStart('?');
+        if (string.IsNullOrWhiteSpace(query))
+            return builder.ConnectionString;
+
+        foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var kv = pair.Split('=', 2);
+            var key = Uri.UnescapeDataString(kv[0]);
+            var raw = kv.Length > 1 ? Uri.UnescapeDataString(kv[1]) : string.Empty;
+
+            if (key.Equals("pgbouncer", StringComparison.OrdinalIgnoreCase) ||
+                key.Equals("sslmode", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            builder[key] = raw;
+        }
+
+        return builder.ConnectionString;
+    }
 }

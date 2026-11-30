@@ -20,7 +20,7 @@ public sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAcco
         builder.Property(x => x.Role).HasConversion<int>();
 
         builder.HasIndex(x => x.NormalizedEmail).IsUnique();
-        builder.HasIndex(x => x.PhoneNumber).IsUnique().HasFilter("[PhoneNumber] IS NOT NULL");
+        builder.HasIndex(x => x.PhoneNumber).IsUnique().HasFilter("\"PhoneNumber\" IS NOT NULL");
         builder.HasIndex(x => new { x.Role, x.AccountStatus });
     }
 }

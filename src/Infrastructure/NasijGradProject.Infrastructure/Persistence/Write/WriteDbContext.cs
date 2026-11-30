@@ -16,6 +16,7 @@ public class WriteDbContext(DbContextOptions<WriteDbContext> options) : DbContex
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.HasDefaultSchema("write");
 
         builder.ApplyConfiguration(new UserAccountConfiguration());
         builder.ApplyConfiguration(new CustomerConfiguration());

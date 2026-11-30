@@ -14,8 +14,11 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ASPNETCORE_URLS: http://+:8080
       DOTNET_RUNNING_IN_CONTAINER: "true"
-      DB_CONNECTION_WRITE: Server=sqlserver,1433;Database=NasijWriteDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-LocalDev!Pass123};Encrypt=False;TrustServerCertificate=True;MultipleActiveResultSets=True;
-      DB_CONNECTION_READ: Server=sqlserver,1433;Database=NasijReadDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-LocalDev!Pass123};Encrypt=False;TrustServerCertificate=True;MultipleActiveResultSets=True;
+      # Supabase Postgres (one physical DB, two CQRS schemas: write/read)
+      DIRECT_URL: ${DIRECT_URL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      DB_CONNECTION_WRITE: ${DB_CONNECTION_WRITE:-}
+      DB_CONNECTION_READ: ${DB_CONNECTION_READ:-}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-dev-only-key-change-me-0123456789abcdef}
       JWT_ISSUER: ${JWT_ISSUER:-NasijGradProject}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-NasijGradProject}
@@ -35,8 +38,6 @@ services:
       SEQ_URL: ${SEQ_URL:-http://seq:5341}
       SEQ_API_KEY: ${SEQ_API_KEY:-}
     depends_on:
-      sqlserver:
-        condition: service_healthy
       seq:
         condition: service_started
     volumes:
@@ -47,29 +48,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 45s
-
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: nasijgradproject-sqlserver
-    restart: unless-stopped
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-LocalDev!Pass123}
-      MSSQL_PID: Developer
-    ports:
-      - "1433:1433"
-    volumes:
-      - sqlserver-data:/var/opt/mssql
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
 
   seq:
     image: datalust/seq:latest
@@ -85,5 +63,4 @@ services:
 
 volumes:
   api-logs:
-  sqlserver-data:
   seq-data:

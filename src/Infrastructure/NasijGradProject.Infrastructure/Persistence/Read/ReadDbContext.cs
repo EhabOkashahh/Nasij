@@ -12,6 +12,7 @@ public class ReadDbContext(DbContextOptions<ReadDbContext> options) : DbContext(
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.HasDefaultSchema("read");
         builder.ApplyConfiguration(new UserSummaryConfiguration());
     }
 }
