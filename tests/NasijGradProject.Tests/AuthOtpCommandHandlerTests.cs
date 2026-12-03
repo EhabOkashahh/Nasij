@@ -9,6 +9,7 @@ using NasijGradProject.Application.Features.Auth.Commands.ForgotPassword;
 using NasijGradProject.Application.Features.Auth.Commands.ResetPassword;
 using NasijGradProject.Application.Features.Auth.Commands.ResendVerification;
 using NasijGradProject.Application.Features.Auth.Commands.VerifyEmail;
+using NasijGradProject.Application.Features.Auth.Commands.VerifyResetOtp;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Interfaces;
@@ -111,6 +112,29 @@ public class AuthOtpCommandHandlerTests
     }
 
     [Fact]
+    public async Task VerifyResetOtp_ConsumesCodeAndReturnsTicket()
+    {
+        await using var writeDb = TestDb.CreateWriteDb();
+        var otpService = Substitute.For<IOtpService>();
+        otpService.IssueAsync(Arg.Any<string>(), Arg.Any<OtpPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(new OtpIssueResult("987654", Now.AddMinutes(10)));
+
+        var handler = new VerifyResetOtpCommandHandler(
+            writeDb, otpService);
+
+        var response = await handler.Handle(
+            new VerifyResetOtpCommand(Email, "123456"),
+            CancellationToken.None);
+
+        await otpService.Received(1).VerifyAsync(
+            Email, OtpPurpose.PasswordReset, "123456", Arg.Any<CancellationToken>());
+        await otpService.Received(1).IssueAsync(
+            Email, OtpPurpose.PasswordResetTicket, Arg.Any<CancellationToken>());
+        response.Ticket.Should().Be("987654");
+        response.TicketExpiresAtUtc.Should().Be(Now.AddMinutes(10));
+    }
+
+    [Fact]
     public async Task ResetPassword_ChangesPasswordSyncsReadModelAndReturnsJwt()
     {
         await using var writeDb = TestDb.CreateWriteDb();
@@ -129,7 +153,7 @@ public class AuthOtpCommandHandlerTests
             CancellationToken.None);
 
         await otpService.Received(1).VerifyAsync(
-            Email, OtpPurpose.PasswordReset, "654321", Arg.Any<CancellationToken>());
+            Email, OtpPurpose.PasswordResetTicket, "654321", Arg.Any<CancellationToken>());
 
         var updated = await writeDb.Users.SingleAsync();
         hasher.VerifyHashedPassword(updated, updated.PasswordHash, OldPassword)

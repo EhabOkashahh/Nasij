@@ -25,8 +25,8 @@ public sealed class ResetPasswordCommandHandler(
     {
         await otpService.VerifyAsync(
             request.Email,
-            OtpPurpose.PasswordReset,
-            request.Code.Trim(),
+            OtpPurpose.PasswordResetTicket,
+            request.Ticket.Trim(),
             cancellationToken);
 
         var normalizedEmail = request.Email.Trim().ToUpperInvariant();

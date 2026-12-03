@@ -5,6 +5,6 @@ namespace NasijGradProject.Application.Features.Auth.Commands.ResetPassword;
 
 public sealed record ResetPasswordCommand(
     string Email,
-    string Code,
+    string Ticket,
     string NewPassword,
     string ConfirmPassword) : IRequest<LoginResponse>;

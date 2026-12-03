@@ -11,10 +11,10 @@ public sealed class ResetPasswordCommandValidator : AbstractValidator<ResetPassw
             .EmailAddress()
             .MaximumLength(256);
 
-        RuleFor(x => x.Code)
+        RuleFor(x => x.Ticket)
             .NotEmpty()
             .Length(6)
-            .Matches("^[0-9]{6}$").WithMessage("Code must be 6 digits.");
+            .Matches("^[0-9]{6}$").WithMessage("Ticket must be 6 digits.");
 
         RuleFor(x => x.NewPassword)
             .NotEmpty()

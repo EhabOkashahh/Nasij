@@ -35,9 +35,13 @@ public sealed record ResendVerificationRequest(string Email);
 
 public sealed record ForgotPasswordRequest(string Email);
 
+public sealed record VerifyResetOtpRequest(string Email, string Code);
+
+public sealed record VerifyResetOtpResponse(string Ticket, DateTime TicketExpiresAtUtc);
+
 public sealed record ResetPasswordRequest(
     string Email,
-    string Code,
+    string Ticket,
     string NewPassword,
     string ConfirmPassword);
 

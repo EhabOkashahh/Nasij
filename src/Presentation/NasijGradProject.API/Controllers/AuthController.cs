@@ -9,6 +9,7 @@ using NasijGradProject.Application.Features.Auth.Commands.RegisterUser;
 using NasijGradProject.Application.Features.Auth.Commands.ResetPassword;
 using NasijGradProject.Application.Features.Auth.Commands.ResendVerification;
 using NasijGradProject.Application.Features.Auth.Commands.VerifyEmail;
+using NasijGradProject.Application.Features.Auth.Commands.VerifyResetOtp;
 using NasijGradProject.Application.Features.Auth.Queries.GetCurrentUser;
 using NasijGradProject.Domain.Exceptions;
 using NasijGradProject.Domain.Localization;
@@ -82,6 +83,18 @@ public sealed class AuthController(ISender sender) : ControllerBase
         return Accepted(response);
     }
 
+    [HttpPost("verify-reset-otp")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(VerifyResetOtpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> VerifyResetOtp([FromBody] VerifyResetOtpRequest request, CancellationToken ct)
+    {
+        var response = await sender.Send(new VerifyResetOtpCommand(
+            request.Email,
+            request.Code), ct);
+        return Ok(response);
+    }
+
     [HttpPost("reset-password")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
@@ -90,7 +103,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     {
         var response = await sender.Send(new ResetPasswordCommand(
             request.Email,
-            request.Code,
+            request.Ticket,
             request.NewPassword,
             request.ConfirmPassword), ct);
         return Ok(response);
