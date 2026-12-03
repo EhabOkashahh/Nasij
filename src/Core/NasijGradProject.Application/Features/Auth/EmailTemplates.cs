@@ -50,7 +50,7 @@ public static class EmailTemplates
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F5" style="background-color:#F3F7F5;">
             <tr>
               <td align="center" style="padding:32px 16px;">
-                <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:#FFFFFF;border:1px solid #DCEAE4;border-radius:16px;overflow:hidden;">
+                <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:#F8F3EA;border:1px solid #DCEAE4;border-radius:16px;overflow:hidden;">
                   <tr>
                     <td bgcolor="#0E6F59" style="background-color:#0E6F59;background-image:linear-gradient(135deg,#0E6F59 0%,#042C23 100%);padding:28px 40px 24px 40px;text-align:center;">
                       <div class="wordmark" style="font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:34px;letter-spacing:6px;color:#FFFFFF;">Nasij</div>

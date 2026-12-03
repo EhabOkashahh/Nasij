@@ -15,6 +15,7 @@ public class EmailTemplatesTests
         body.Should().Contain("Verify your email");
         body.Should().Contain("Expires in 10 minutes");
         body.Should().Contain("#0E6F59");
+        body.Should().Contain("#F8F3EA"); // warm beige card instead of white
         body.Should().Contain("Nasij");
         body.Should().NotContain("{{");
     }
