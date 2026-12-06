@@ -10,6 +10,22 @@ public interface IApplicationDbContext
     DbSet<IdentityRole<Guid>> Roles { get; }
     DbSet<IdentityUserRole<Guid>> UserRoles { get; }
     DbSet<OneTimePassword> OneTimePasswords { get; }
+    DbSet<CustomerDeliveryAddress> CustomerDeliveryAddresses { get; }
+    DbSet<Measurement> Measurements { get; }
+    DbSet<DesignRequest> DesignRequests { get; }
+    DbSet<Design> Designs { get; }
+    DbSet<DesignRevision> DesignRevisions { get; }
+    DbSet<DesignReview> DesignReviews { get; }
+    DbSet<DesignFile> DesignFiles { get; }
+    DbSet<TechPack> TechPacks { get; }
+    DbSet<FabricEstimate> FabricEstimates { get; }
+    DbSet<PortfolioItem> PortfolioItems { get; }
+    DbSet<Material> Materials { get; }
+    DbSet<DesignMaterial> DesignMaterials { get; }
+    DbSet<Order> Orders { get; }
+    DbSet<Quotation> Quotations { get; }
+    DbSet<QuotationMaterial> QuotationMaterials { get; }
+    DbSet<ManufacturingCapability> ManufacturingCapabilities { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }

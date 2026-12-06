@@ -11,5 +11,6 @@ public sealed class DesignerConfiguration : IEntityTypeConfiguration<Designer>
         builder.ToTable("Designers");
         builder.Property(x => x.Specialization).HasMaxLength(150).IsRequired();
         builder.Property(x => x.Bio).HasMaxLength(2000);
+        builder.Property(x => x.ExperienceYears).HasColumnName("Experience");
     }
 }

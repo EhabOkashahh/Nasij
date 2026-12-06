@@ -37,6 +37,11 @@ services:
       # Seq log sink — leave empty to disable
       SEQ_URL: ${SEQ_URL:-http://seq:5341}
       SEQ_API_KEY: ${SEQ_API_KEY:-}
+      # NASIJ AI service (FastAPI) — server-to-server only
+      NASIJ_AI_BASE_URL: ${NASIJ_AI_BASE_URL:-https://nasijmain.onrender.com}
+      NASIJ_AI_API_KEY: ${NASIJ_AI_API_KEY:-}
+      NASIJ_AI_TIMEOUT_SECONDS: ${NASIJ_AI_TIMEOUT_SECONDS:-300}
+      NASIJ_AI_MAX_IMAGE_MB: ${NASIJ_AI_MAX_IMAGE_MB:-10}
     depends_on:
       seq:
         condition: service_started

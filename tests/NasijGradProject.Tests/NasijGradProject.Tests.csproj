@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Presentation\NasijGradProject.API\NasijGradProject.API.csproj" />
     <ProjectReference Include="..\..\src\Core\NasijGradProject.Application\NasijGradProject.Application.csproj" />
     <ProjectReference Include="..\..\src\Core\NasijGradProject.Domain\NasijGradProject.Domain.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\NasijGradProject.Infrastructure\NasijGradProject.Infrastructure.csproj" />

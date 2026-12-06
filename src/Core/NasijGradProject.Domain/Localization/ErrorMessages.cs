@@ -87,6 +87,46 @@ public static class ErrorMessages
         [ErrorCodes.OtpRequestAccepted] = (
             "If the account exists and no active code is pending, we've sent a code to that email.",
             "إذا كان الحساب موجودًا ولا يوجد رمز سارٍ بالفعل، فقد أرسلنا رمزًا إلى ذلك البريد الإلكتروني."),
+
+        [ErrorCodes.AiServiceUnavailable] = (
+            "The design service is unavailable right now. Please try again in a moment.",
+            "خدمة التصميم غير متاحة الآن. يرجى المحاولة بعد قليل."),
+
+        [ErrorCodes.AiTimeout] = (
+            "The design service took too long to respond. Please try again.",
+            "استغرقت خدمة التصميم وقتًا طويلًا للرد. يرجى المحاولة مجددًا."),
+
+        [ErrorCodes.AiValidationFailed] = (
+            "The design service could not process the request. Check the submitted values and try again.",
+            "تعذّرت على خدمة التصميم معالجة الطلب. تحقق من القيم المرسلة وحاول مجددًا."),
+
+        [ErrorCodes.AiUpstreamError] = (
+            "The design service rejected the request.",
+            "رفضت خدمة التصميم الطلب."),
+
+        [ErrorCodes.AiBadRequest] = (
+            "The design service could not accept the request. Check the submitted values and try again.",
+            "تعذّر على خدمة التصميم قبول الطلب. تحقق من القيم المرسلة وحاول مجددًا."),
+
+        [ErrorCodes.AiNotFound] = (
+            "The requested design asset could not be found.",
+            "تعذّر العثور على عنصر التصميم المطلوب."),
+
+        [ErrorCodes.DesignNotFound] = (
+            "We couldn't find that design. It may have been deleted.",
+            "تعذّر العثور على هذا التصميم. ربما تم حذفه."),
+
+        [ErrorCodes.DesignRevisionNotFound] = (
+            "We couldn't find that design revision.",
+            "تعذّر العثور على نسخة التصميم هذه."),
+
+        [ErrorCodes.DesignArchived] = (
+            "This design is archived. Restore it before making changes.",
+            "هذا التصميم مؤرشف. استعده قبل إجراء أي تعديلات."),
+
+        [ErrorCodes.DesignRevisionNumberConflict] = (
+            "A newer revision was added at the same time. Reload the design and try again.",
+            "أُضيفت نسخة أحدث في الوقت نفسه. أعد تحميل التصميم وحاول مجددًا."),
     };
 
     public static string Get(string code, string locale, params object?[] args)
