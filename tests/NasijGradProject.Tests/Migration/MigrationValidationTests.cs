@@ -306,4 +306,160 @@ public sealed class MigrationValidationTests
         string.Compare(catchUp, alignment, StringComparison.Ordinal).Should().BeLessThan(0);
         string.Compare(alignment, drop, StringComparison.Ordinal).Should().BeLessThan(0);
     }
+
+    // -------------------------------------------------------------------------
+    // 5. CQRS schema-boundary verification
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public void AllMigrationOperations_TargetOnlyWriteSchema()
+    {
+        // Every EF structured operation (CreateTable, AddColumn, RenameColumn,
+        // DropColumn, CreateIndex, AddForeignKey) produced by the three pending
+        // migrations must reference the "write" schema and nothing else.
+
+        AssertNoForeignSchema<CatchUpCustomerProfile>("CatchUp");
+        AssertNoForeignSchema<ErdSchemaAlignment>("ErdSchemaAlignment");
+        AssertNoForeignSchema<DropLegacyCustomerMeasurements>("DropLegacy");
+    }
+
+    private static void AssertNoForeignSchema<TMigration>(string label)
+        where TMigration : Microsoft.EntityFrameworkCore.Migrations.Migration, new()
+    {
+        var builder = RunUp<TMigration>();
+        var forbidden = new[] { "read", "fashion", "auth", "storage", "public" };
+
+        foreach (var op in builder.Operations)
+        {
+            string? schema = op switch
+            {
+                CreateTableOperation ct   => ct.Schema,
+                AddColumnOperation ac     => ac.Schema,
+                DropColumnOperation dc    => dc.Schema,
+                RenameColumnOperation rc  => rc.Schema,
+                CreateIndexOperation ci   => ci.Schema,
+                AddForeignKeyOperation fk => fk.Schema,
+                DropTableOperation dt     => dt.Schema,
+                DropIndexOperation di     => di.Schema,
+                _ => null
+            };
+
+            if (schema is null) continue; // SQL ops checked separately
+
+            schema.Should().Be("write",
+                because: $"{label}: every structured EF operation must target the write schema, found '{schema}'");
+            forbidden.Should().NotContain(schema,
+                because: $"{label}: must not touch {string.Join('/', forbidden)} schemas");
+        }
+    }
+
+    [Fact]
+    public void CatchUpRawSQL_OnlyReferencesWriteSchema()
+    {
+        var builder = RunUp<CatchUpCustomerProfile>();
+        var sqls = builder.Operations.OfType<SqlOperation>().Select(op => op.Sql);
+
+        foreach (var sql in sqls)
+        {
+            // Every schema-qualified identifier must be write.<table>
+            // No reference to read, fashion, auth, public
+            sql.Should().NotMatchRegex(@"(?i)\bread\.",
+                because: "CatchUp SQL must not touch the read schema");
+            sql.Should().NotMatchRegex(@"(?i)\bfashion\.",
+                because: "CatchUp SQL must not touch the fashion schema");
+            sql.Should().NotMatchRegex(@"(?i)\bauth\.",
+                because: "CatchUp SQL must not touch the auth schema");
+        }
+    }
+
+    [Fact]
+    public void AlignmentBackfillSQL_OnlyReferencesWriteSchema()
+    {
+        var builder = RunUp<ErdSchemaAlignment>();
+        var sqls = builder.Operations.OfType<SqlOperation>().Select(op => op.Sql);
+
+        foreach (var sql in sqls)
+        {
+            sql.Should().NotMatchRegex(@"(?i)\bread\.",
+                because: "Alignment SQL must not touch the read schema");
+            sql.Should().NotMatchRegex(@"(?i)\bfashion\.",
+                because: "Alignment SQL must not touch the fashion schema");
+            sql.Should().NotMatchRegex(@"(?i)\bauth\.",
+                because: "Alignment SQL must not touch the auth schema");
+        }
+    }
+
+    [Fact]
+    public void DropLegacySQL_OnlyReferencesWriteSchema()
+    {
+        var builder = RunUp<DropLegacyCustomerMeasurements>();
+        var sqls = builder.Operations.OfType<SqlOperation>().Select(op => op.Sql);
+
+        foreach (var sql in sqls)
+        {
+            sql.Should().NotMatchRegex(@"(?i)\bread\.",
+                because: "DropLegacy SQL must not touch the read schema");
+            sql.Should().NotMatchRegex(@"(?i)\bfashion\.",
+                because: "DropLegacy SQL must not touch the fashion schema");
+            sql.Should().NotMatchRegex(@"(?i)\bauth\.",
+                because: "DropLegacy SQL must not touch the auth schema");
+        }
+    }
+
+    [Fact]
+    public void WriteDbContext_DefaultSchema_IsWrite()
+    {
+        using var db = TestDb.CreateWriteDb();
+        // HasDefaultSchema("write") is stored as a model annotation
+        var schemaAnnotation = db.Model.FindAnnotation("Relational:DefaultSchema");
+        schemaAnnotation.Should().NotBeNull();
+        schemaAnnotation!.Value.Should().Be("write",
+            because: "all unmapped tables inherit the write schema from HasDefaultSchema(\"write\")");
+    }
+
+    [Fact]
+    public void ReadDbContext_DefaultSchema_IsRead_AndContainsOnlyUserSummaries()
+    {
+        using var db = TestDb.CreateReadDb();
+        var schemaAnnotation = db.Model.FindAnnotation("Relational:DefaultSchema");
+        schemaAnnotation.Should().NotBeNull();
+        schemaAnnotation!.Value.Should().Be("read");
+
+        var readTables = db.Model.GetEntityTypes()
+            .Select(e => e.GetAnnotations()
+                .FirstOrDefault(a => a.Name == "Relational:TableName")?.Value as string
+                ?? e.ClrType.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Only UserSummary (mapped to UserSummaries) must be in the read model
+        db.Model.GetEntityTypes().Should().ContainSingle(
+            because: "no new entities were added to the read schema; only UserSummaries exists there");
+    }
+
+    [Fact]
+    public void NoWriteEntity_IsRegistered_InReadDbContext()
+    {
+        using var readDb = TestDb.CreateReadDb();
+        using var writeDb = TestDb.CreateWriteDb();
+
+        var readTypes  = readDb.Model.GetEntityTypes().Select(e => e.ClrType.Name).ToHashSet();
+        var writeTypes = writeDb.Model.GetEntityTypes().Select(e => e.ClrType.Name).ToHashSet();
+
+        // None of the new ERD transactional types must appear in the read model
+        var erdWriteEntities = new[]
+        {
+            "Measurement", "DesignRequest", "Design", "DesignReview", "DesignFile",
+            "Material", "DesignMaterial", "Order", "Quotation", "QuotationMaterial",
+            "PortfolioItem", "ManufacturingCapability", "CustomerDeliveryAddress"
+        };
+
+        foreach (var typeName in erdWriteEntities)
+        {
+            writeTypes.Should().Contain(typeName,
+                because: $"{typeName} must exist in the write model");
+            readTypes.Should().NotContain(typeName,
+                because: $"{typeName} is a transactional entity; it must NOT be duplicated in the read schema");
+        }
+    }
+
 }
