@@ -23,4 +23,14 @@ public static class ErrorCodes
     public const string OtpExpired = "otp_expired";
     public const string ResetInvalid = "reset_invalid";
     public const string OtpRequestAccepted = "otp_request_accepted";
+    public const string AiServiceUnavailable = "ai_service_unavailable";
+    public const string AiTimeout = "ai_timeout";
+    public const string AiValidationFailed = "ai_validation_failed";
+    public const string AiUpstreamError = "ai_upstream_error";
+    public const string AiBadRequest = "ai_bad_request";
+    public const string AiNotFound = "ai_not_found";
+    public const string DesignNotFound = "design_not_found";
+    public const string DesignRevisionNotFound = "design_revision_not_found";
+    public const string DesignArchived = "design_archived";
+    public const string DesignRevisionNumberConflict = "design_revision_number_conflict";
 }

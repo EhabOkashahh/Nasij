@@ -34,7 +34,8 @@ $publishDirectory = Join-Path $root "artifacts\publish"
 $webConfigPath = Join-Path $publishDirectory "web.config"
 $msdeploy = "C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe"
 
-$environmentKeys = "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_FROM"
+$environmentKeys = "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_FROM",
+    "NASIJ_AI_BASE_URL", "NASIJ_AI_API_KEY", "NASIJ_AI_TIMEOUT_SECONDS", "NASIJ_AI_MAX_IMAGE_MB"
 
 if (-not $SkipPublish) {
     Write-Host "Publishing $Configuration build..."

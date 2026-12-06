@@ -6,6 +6,7 @@ using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Domain.Contracts;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Interfaces;
+using NasijGradProject.Infrastructure.AI;
 using NasijGradProject.Infrastructure.Caching;
 using NasijGradProject.Infrastructure.BackgroundJobs;
 using NasijGradProject.Infrastructure.Email;
@@ -66,6 +67,33 @@ public static class DependencyInjection
         services.AddHangfireServer(options => options.WorkerCount = 1);
         services.AddScoped<IBackgroundJobs, HangfireBackgroundJobService>();
         services.AddSingleton<IDateTime, SystemDateTime>();
+
+        var aiBaseUrl = Environment.GetEnvironmentVariable("NASIJ_AI_BASE_URL")
+            ?? configuration["NASIJ_AI_BASE_URL"]
+            ?? "https://nasijmain.onrender.com";
+        var aiTimeout = ParseInt(
+            Environment.GetEnvironmentVariable("NASIJ_AI_TIMEOUT_SECONDS")
+            ?? configuration["NASIJ_AI_TIMEOUT_SECONDS"], 300);
+
+        var aiOptions = new NasijAiOptions
+        {
+            BaseUrl = aiBaseUrl.TrimEnd('/') + "/",
+            ApiKey = Environment.GetEnvironmentVariable("NASIJ_AI_API_KEY")
+                ?? configuration["NASIJ_AI_API_KEY"],
+            ImageTimeoutSeconds = aiTimeout,
+            GenerationTimeoutSeconds = aiTimeout,
+            MaxImageBytes = ParseInt(
+                Environment.GetEnvironmentVariable("NASIJ_AI_MAX_IMAGE_MB")
+                ?? configuration["NASIJ_AI_MAX_IMAGE_MB"], 10) * 1024L * 1024L
+        };
+        services.AddSingleton(aiOptions);
+
+        services.AddHttpClient<INasijAiClient, NasijAiClient>(client =>
+        {
+            client.BaseAddress = new Uri(aiOptions.BaseUrl);
+            // Per-request timeouts are enforced with a linked CancellationTokenSource.
+            client.Timeout = Timeout.InfiniteTimeSpan;
+        });
 
         var otpOptions = new OtpOptions
         {
