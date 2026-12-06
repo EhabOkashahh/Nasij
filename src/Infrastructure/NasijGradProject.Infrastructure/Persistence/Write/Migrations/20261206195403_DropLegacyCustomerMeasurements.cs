@@ -59,6 +59,7 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Re-add the columns first so the UPDATE below has a target.
             migrationBuilder.AddColumn<decimal>(
                 name: "Chest",
                 schema: "write",
@@ -107,6 +108,24 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                 table: "Customers",
                 type: "numeric",
                 nullable: true);
+
+            // Restore every original value from the backup table that Up() created.
+            // The backup uses IF NOT EXISTS so it always holds the pre-Up() snapshot.
+            migrationBuilder.Sql("""
+                UPDATE write."Customers" AS c
+                SET "Chest"                   = b."Chest",
+                    "Hips"                    = b."Hips",
+                    "Inseam"                  = b."Inseam",
+                    "MeasurementsUpdatedAtUtc" = b."MeasurementsUpdatedAtUtc",
+                    "ShoulderWidth"           = b."ShoulderWidth",
+                    "SleeveLength"            = b."SleeveLength",
+                    "Waist"                   = b."Waist"
+                FROM write."_CustomerMeasurementsBackup" AS b
+                WHERE c."Id" = b."Id";
+
+                -- Keep the backup in place until the caller explicitly removes it
+                -- so it can be used for verification or further recovery.
+                """);
         }
     }
 }

@@ -531,6 +531,29 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                 name: "ManufacturingCapabilities",
                 schema: "write");
 
+            // Before dropping Measurements, write the 'Default' label rows back to
+            // the legacy customer columns so a subsequent Down() on CatchUp can still
+            // see the data.  Only the first 'Default' row per customer is used.
+            migrationBuilder.Sql("""
+                UPDATE write."Customers" AS c
+                SET "Chest"         = m."Chest",
+                    "Hips"          = m."Hip",
+                    "Waist"         = m."Waist",
+                    "ShoulderWidth" = m."ShoulderWidth",
+                    "Inseam"        = m."Inseam",
+                    "SleeveLength"  = m."SleeveLength",
+                    "MeasurementsUpdatedAtUtc" = m."UpdatedAtUtc"
+                FROM (
+                    SELECT DISTINCT ON ("CustomerId")
+                           "CustomerId", "Chest", "Hip", "Waist", "ShoulderWidth",
+                           "Inseam", "SleeveLength", "UpdatedAtUtc"
+                    FROM write."Measurements"
+                    WHERE "Label" = 'Default'
+                    ORDER BY "CustomerId", "CreatedAtUtc"
+                ) AS m
+                WHERE c."Id" = m."CustomerId";
+                """);
+
             migrationBuilder.DropTable(
                 name: "Measurements",
                 schema: "write");
