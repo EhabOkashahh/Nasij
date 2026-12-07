@@ -1,7 +1,7 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
-using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models.Designs;
+using NasijGradProject.Application.Features.Designs.Specifications;
+using NasijGradProject.Domain.Contracts;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
@@ -9,16 +9,17 @@ using NasijGradProject.Domain.Localization;
 
 namespace NasijGradProject.Application.Features.Designs.Commands.AddDesignRevision;
 
-public sealed class AddDesignRevisionCommandHandler(IApplicationDbContext db)
+public sealed class AddDesignRevisionCommandHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<AddDesignRevisionCommand, DesignRevisionResponse>
 {
     public async Task<DesignRevisionResponse> Handle(
         AddDesignRevisionCommand request,
         CancellationToken cancellationToken)
     {
-        var design = await db.Designs
-            .Include(x => x.Revisions)
-            .FirstOrDefaultAsync(x => x.Id == request.DesignId && x.DesignerId == request.DesignerId, cancellationToken)
+        var spec = new DesignByIdSpec(request.DesignId, request.DesignerId);
+
+        var design = await unitOfWork.GetRepository<Guid, Design>()
+            .GetAsync(spec, cancellationToken, changeTracker: true)
             ?? throw new NotFoundException(ErrorCodes.DesignNotFound);
 
         if (design.Status == DesignStatus.Archived)
@@ -44,11 +45,13 @@ public sealed class AddDesignRevisionCommandHandler(IApplicationDbContext db)
             BackEditorialFlatUrl = request.BackEditorialFlatUrl
         };
 
-        db.DesignRevisions.Add(revision);
+        await unitOfWork.GetRepository<Guid, DesignRevision>()
+            .AddAsync(revision, cancellationToken);
+
         design.CurrentRevisionId = revision.Id;
         design.Status = DesignStatus.Active;
 
-        await db.SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return DesignMappings.ToResponse(revision);
     }

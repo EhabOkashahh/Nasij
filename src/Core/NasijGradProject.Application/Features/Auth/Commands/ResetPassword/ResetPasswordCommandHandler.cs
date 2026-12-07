@@ -1,9 +1,10 @@
 using MediatR;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Application.Features.Auth.Specifications;
+using NasijGradProject.Domain.Contracts;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
@@ -13,7 +14,7 @@ using NasijGradProject.Domain.Localization;
 namespace NasijGradProject.Application.Features.Auth.Commands.ResetPassword;
 
 public sealed class ResetPasswordCommandHandler(
-    IApplicationDbContext db,
+    IUnitOfWork unitOfWork,
     IApplicationReadDbContext readDb,
     IOtpService otpService,
     IPasswordHasher<UserAccount> passwordHasher,
@@ -30,12 +31,16 @@ public sealed class ResetPasswordCommandHandler(
             cancellationToken);
 
         var normalizedEmail = request.Email.Trim().ToUpperInvariant();
-        var user = await db.Users.FirstOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail, cancellationToken)
+        var user = await unitOfWork.GetRepository<Guid, UserAccount>()
+            .GetFirstOrDefaultAsync(
+                new UserByNormalizedEmailSpec(normalizedEmail),
+                cancellationToken,
+                changeTracker: true)
             ?? throw new BadRequestException(ErrorCodes.ResetInvalid);
 
         user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword);
         user.RecordLogin(clock.UtcNow);
-        await db.SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         try
         {

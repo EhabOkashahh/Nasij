@@ -4,6 +4,7 @@ using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Features.CustomerHome.Queries.GetCustomerHome;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
+using NasijGradProject.Infrastructure.Persistence;
 using NasijGradProject.Infrastructure.Persistence.Write;
 
 namespace NasijGradProject.Tests;
@@ -14,7 +15,7 @@ public class GetCustomerHomeQueryHandlerTests
     public async Task Handle_NewCustomer_ReturnsContractSafeEmptyState()
     {
         await using var db = CreateDb();
-        var handler = new GetCustomerHomeQueryHandler(db);
+        var handler = new GetCustomerHomeQueryHandler(new UnitOfWork(db));
 
         var result = await handler.Handle(new GetCustomerHomeQuery(Guid.NewGuid()), CancellationToken.None);
 
@@ -87,7 +88,7 @@ public class GetCustomerHomeQueryHandlerTests
             });
         await db.SaveChangesAsync();
 
-        var handler = new GetCustomerHomeQueryHandler(db);
+        var handler = new GetCustomerHomeQueryHandler(new UnitOfWork(db));
         var result = await handler.Handle(new GetCustomerHomeQuery(Guid.NewGuid()), CancellationToken.None);
 
         result.UnreadNotificationCount.Should().Be(0);

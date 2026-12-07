@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging;
 using MediatR;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Application.Features.Auth.Specifications;
+using NasijGradProject.Domain.Contracts;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
@@ -12,7 +14,14 @@ using NasijGradProject.Domain.Localization;
 
 namespace NasijGradProject.Application.Features.Auth.Commands.RegisterUser;
 
+/// <remarks>
+/// Deliberately keeps <see cref="IApplicationDbContext"/> in addition to the unit of work:
+/// ASP.NET Identity's <c>Roles</c> and <c>UserRoles</c> sets are <c>IdentityRole&lt;Guid&gt;</c>
+/// / <c>IdentityUserRole&lt;Guid&gt;</c>, not <c>BaseEntity</c>, so the generic repository
+/// cannot serve them. Everything that touches <see cref="UserAccount"/> goes through the unit of work.
+/// </remarks>
 public sealed class RegisterUserCommandHandler(
+    IUnitOfWork unitOfWork,
     IApplicationDbContext db,
     IApplicationReadDbContext readDb,
     IPasswordHasher<UserAccount> passwordHasher,
@@ -26,12 +35,14 @@ public sealed class RegisterUserCommandHandler(
         var email = request.Email.Trim();
         var normalizedEmail = email.ToUpperInvariant();
 
-        if (await db.Users.AnyAsync(x => x.NormalizedEmail == normalizedEmail, cancellationToken))
+        var users = unitOfWork.GetRepository<Guid, UserAccount>();
+
+        if (await users.ExistsAsync(new UserByNormalizedEmailSpec(normalizedEmail), cancellationToken))
             throw new ConflictException(ErrorCodes.EmailTaken);
 
         var phoneNumber = request.PhoneNumber?.Trim();
         if (!string.IsNullOrWhiteSpace(phoneNumber) &&
-            await db.Users.AnyAsync(x => x.PhoneNumber == phoneNumber, cancellationToken))
+            await users.ExistsAsync(new UserByPhoneNumberSpec(phoneNumber), cancellationToken))
             throw new ConflictException(ErrorCodes.PhoneTaken);
 
         var roleName = request.Role.ToString();
@@ -42,14 +53,14 @@ public sealed class RegisterUserCommandHandler(
         var user = CreateUser(request, email, normalizedEmail);
         user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
 
-        db.Users.Add(user);
+        await users.AddAsync(user, cancellationToken);
         db.UserRoles.Add(new IdentityUserRole<Guid>
         {
             UserId = user.Id,
             RoleId = identityRole.Id
         });
 
-        await db.SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         try
         {

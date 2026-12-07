@@ -1,8 +1,10 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Application.Features.Auth.Specifications;
+using NasijGradProject.Domain.Contracts;
+using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Interfaces;
 using NasijGradProject.Domain.Localization;
@@ -10,7 +12,7 @@ using NasijGradProject.Domain.Localization;
 namespace NasijGradProject.Application.Features.Auth.Commands.ForgotPassword;
 
 public sealed class ForgotPasswordCommandHandler(
-    IApplicationDbContext db,
+    IUnitOfWork unitOfWork,
     IOtpService otpService,
     IEmailSender emailSender,
     OtpOptions otpOptions,
@@ -19,7 +21,8 @@ public sealed class ForgotPasswordCommandHandler(
     public async Task<AuthMessageResponse> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
     {
         var normalizedEmail = request.Email.Trim().ToUpperInvariant();
-        var user = await db.Users.FirstOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail, cancellationToken);
+        var user = await unitOfWork.GetRepository<Guid, UserAccount>()
+            .GetFirstOrDefaultAsync(new UserByNormalizedEmailSpec(normalizedEmail), cancellationToken);
 
         if (user is not null)
         {

@@ -1,15 +1,16 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
-using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
 using NasijGradProject.Application.Common.Pagination;
 using NasijGradProject.Application.Features.CustomerHome.Dtos;
 using NasijGradProject.Application.Features.CustomerHome.Queries.GetCustomerHome;
-using NasijGradProject.Domain.Enums;
+using NasijGradProject.Application.Features.CustomerHome.Specifications;
+using NasijGradProject.Domain.Contracts;
+using NasijGradProject.Domain.Entities;
 
 namespace NasijGradProject.Application.Features.Designers.Queries.GetPublicDesigners;
 
-public sealed class GetPublicDesignersQueryHandler(IApplicationDbContext db)
+public sealed class GetPublicDesignersQueryHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<GetPublicDesignersQuery, CursorPageResponse<DesignerCardDto>>
 {
     public async Task<CursorPageResponse<DesignerCardDto>> Handle(GetPublicDesignersQuery request, CancellationToken cancellationToken)
@@ -19,22 +20,12 @@ public sealed class GetPublicDesignersQueryHandler(IApplicationDbContext db)
         if (!string.IsNullOrWhiteSpace(request.Cursor))
             CursorToken.TryDecode(request.Cursor, out cursor);
 
-        var query = db.Users
-            .AsNoTracking()
-            .OfType<NasijGradProject.Domain.Entities.Designer>()
-            .Where(d => d.Role == Role.Designer && d.AccountStatus == AccountStatus.Active);
-
-        if (cursor is not null)
-        {
-            // Stable ordering: Name asc, Id asc (Id is deterministic tie-breaker)
-            query = query.Where(d =>
-                string.Compare(d.Name, cursor.Name) > 0
-                || (d.Name == cursor.Name && d.Id.CompareTo(cursor.Id) > 0));
-        }
+        // Cursor bound is part of the criteria; ordering (Name, Id) is applied by the
+        // specification. BuildQuery never pages, so the +1 probe stays in the handler.
+        var spec = new ActiveDesignersSpec(cursor?.Name, cursor?.Id);
+        var query = unitOfWork.GetRepository<Guid, Designer>().BuildQuery(spec);
 
         var rows = await query
-            .OrderBy(d => d.Name)
-            .ThenBy(d => d.Id)
             .Take(limit + 1)
             .Select(d => new
             {
