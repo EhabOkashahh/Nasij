@@ -8,6 +8,7 @@ using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
 using NasijGradProject.Domain.Interfaces;
+using NasijGradProject.Infrastructure.Persistence;
 using NSubstitute;
 
 namespace NasijGradProject.Tests;
@@ -120,7 +121,7 @@ public class LoginUserCommandHandlerTests
         clock.UtcNow.Returns(Now);
 
         var handler = new LoginUserCommandHandler(
-            writeDb,
+            new UnitOfWork(writeDb),
             readDb,
             hasher,
             tokenService,

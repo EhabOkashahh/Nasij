@@ -4,6 +4,7 @@ using NasijGradProject.Application.Common.Pagination;
 using NasijGradProject.Application.Features.Creations.Queries.GetPublicCreations;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
+using NasijGradProject.Infrastructure.Persistence;
 using NasijGradProject.Infrastructure.Persistence.Write;
 
 namespace NasijGradProject.Tests;
@@ -26,7 +27,7 @@ public class GetPublicCreationsQueryHandlerTests
             MakeItem(designer.Id, "C5", "https://cdn.example.org/c5.jpg", now.AddMinutes(-5)));
         await db.SaveChangesAsync();
 
-        var handler = new GetPublicCreationsQueryHandler(db);
+        var handler = new GetPublicCreationsQueryHandler(new UnitOfWork(db));
 
         var page1 = await handler.Handle(new GetPublicCreationsQuery(null, 2, null), CancellationToken.None);
         page1.Items.Select(x => x.Title).Should().Equal("C1", "C3");
@@ -44,7 +45,7 @@ public class GetPublicCreationsQueryHandlerTests
     public async Task Handle_Empty_ReturnsEmptyContract()
     {
         await using var db = CreateDb();
-        var handler = new GetPublicCreationsQueryHandler(db);
+        var handler = new GetPublicCreationsQueryHandler(new UnitOfWork(db));
 
         var result = await handler.Handle(new GetPublicCreationsQuery(null, 20, null), CancellationToken.None);
 

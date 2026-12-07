@@ -4,6 +4,7 @@ using NasijGradProject.Application.Common.Pagination;
 using NasijGradProject.Application.Features.Designers.Queries.GetPublicDesigners;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
+using NasijGradProject.Infrastructure.Persistence;
 using NasijGradProject.Infrastructure.Persistence.Write;
 
 namespace NasijGradProject.Tests;
@@ -20,7 +21,7 @@ public class GetPublicDesignersQueryHandlerTests
             MakeDesigner("Carmen", "Streetwear"));
         await db.SaveChangesAsync();
 
-        var handler = new GetPublicDesignersQueryHandler(db);
+        var handler = new GetPublicDesignersQueryHandler(new UnitOfWork(db));
 
         var page1 = await handler.Handle(new GetPublicDesignersQuery(null, 2, null), CancellationToken.None);
         page1.Items.Select(x => x.DisplayName).Should().Equal("Amina", "Basma");
@@ -38,7 +39,7 @@ public class GetPublicDesignersQueryHandlerTests
     public async Task Handle_Empty_ReturnsEmptyContract()
     {
         await using var db = CreateDb();
-        var handler = new GetPublicDesignersQueryHandler(db);
+        var handler = new GetPublicDesignersQueryHandler(new UnitOfWork(db));
 
         var result = await handler.Handle(new GetPublicDesignersQuery(null, 20, null), CancellationToken.None);
 

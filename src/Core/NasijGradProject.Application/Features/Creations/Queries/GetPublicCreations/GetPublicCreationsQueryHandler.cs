@@ -1,15 +1,16 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
-using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
 using NasijGradProject.Application.Common.Pagination;
 using NasijGradProject.Application.Features.CustomerHome.Dtos;
 using NasijGradProject.Application.Features.CustomerHome.Queries.GetCustomerHome;
-using NasijGradProject.Domain.Enums;
+using NasijGradProject.Application.Features.CustomerHome.Specifications;
+using NasijGradProject.Domain.Contracts;
+using NasijGradProject.Domain.Entities;
 
 namespace NasijGradProject.Application.Features.Creations.Queries.GetPublicCreations;
 
-public sealed class GetPublicCreationsQueryHandler(IApplicationDbContext db)
+public sealed class GetPublicCreationsQueryHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<GetPublicCreationsQuery, CursorPageResponse<CreationCardDto>>
 {
     public async Task<CursorPageResponse<CreationCardDto>> Handle(GetPublicCreationsQuery request, CancellationToken cancellationToken)
@@ -24,6 +25,8 @@ public sealed class GetPublicCreationsQueryHandler(IApplicationDbContext db)
         // - belong to an active designer account
         // URL validity is filtered in-memory (not SQL-translatable). Keyset pagination uses
         // (CreatedAtUtc desc, Id desc) and remains stable/deduped.
+        var repository = unitOfWork.GetRepository<Guid, PortfolioItem>();
+
         var pageItems = new List<(CreationCardDto Dto, DateTime CreatedAtUtc, Guid Id)>(limit);
         DateTime? anchorCreatedAtUtc = cursor?.CreatedAtUtc;
         Guid? anchorId = cursor?.Id;
@@ -32,37 +35,22 @@ public sealed class GetPublicCreationsQueryHandler(IApplicationDbContext db)
 
         while (pageItems.Count < limit && !sourceExhausted)
         {
-            var query = db.PortfolioItems
-                .AsNoTracking()
-                .Where(p => p.FilePath != null)
-                .Join(
-                    db.Users.AsNoTracking().OfType<NasijGradProject.Domain.Entities.Designer>()
-                        .Where(d => d.Role == Role.Designer && d.AccountStatus == AccountStatus.Active),
-                    p => p.DesignerId,
-                    d => d.Id,
-                    (p, d) => new
-                    {
-                        p.Id,
-                        p.Title,
-                        p.FilePath,
-                        p.CreatedAtUtc,
-                        DesignerId = d.Id,
-                        DesignerName = d.Name
-                    });
-
-            if (anchorCreatedAtUtc.HasValue && anchorId.HasValue)
-            {
-                var cAt = anchorCreatedAtUtc.Value;
-                var cId = anchorId.Value;
-                query = query.Where(x =>
-                    x.CreatedAtUtc < cAt
-                    || (x.CreatedAtUtc == cAt && x.Id.CompareTo(cId) < 0));
-            }
+            // Criteria + ordering come from the specification; BuildQuery leaves the
+            // batch size to this loop, so keyset semantics are unchanged.
+            var spec = new PublicPortfolioItemsSpec(anchorCreatedAtUtc, anchorId);
+            var query = repository.BuildQuery(spec);
 
             var batch = await query
-                .OrderByDescending(x => x.CreatedAtUtc)
-                .ThenByDescending(x => x.Id)
                 .Take(batchSize)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Title,
+                    p.FilePath,
+                    p.CreatedAtUtc,
+                    DesignerId = p.Designer.Id,
+                    DesignerName = p.Designer.Name
+                })
                 .ToListAsync(cancellationToken);
 
             if (batch.Count == 0)
@@ -102,19 +90,15 @@ public sealed class GetPublicCreationsQueryHandler(IApplicationDbContext db)
 
             while (!hasMore && !probeExhausted)
             {
-                var probeBatch = await db.PortfolioItems
-                    .AsNoTracking()
-                    .Where(p => p.FilePath != null)
-                    .Join(
-                        db.Users.AsNoTracking().OfType<NasijGradProject.Domain.Entities.Designer>()
-                            .Where(d => d.Role == Role.Designer && d.AccountStatus == AccountStatus.Active),
-                        p => p.DesignerId,
-                        d => d.Id,
-                        (p, d) => new { p.Id, p.FilePath, p.CreatedAtUtc })
-                    .Where(x => x.CreatedAtUtc < probeAnchorAt || (x.CreatedAtUtc == probeAnchorAt && x.Id.CompareTo(probeAnchorId) < 0))
-                    .OrderByDescending(x => x.CreatedAtUtc)
-                    .ThenByDescending(x => x.Id)
+                var probeSpec = new PublicPortfolioItemsSpec(probeAnchorAt, probeAnchorId);
+                var probeBatch = await repository.BuildQuery(probeSpec)
                     .Take(batchSize)
+                    .Select(p => new
+                    {
+                        p.Id,
+                        p.FilePath,
+                        p.CreatedAtUtc
+                    })
                     .ToListAsync(cancellationToken);
 
                 if (probeBatch.Count == 0)

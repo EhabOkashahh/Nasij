@@ -1,12 +1,13 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
-using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
 using NasijGradProject.Application.Common.Models.Designs;
+using NasijGradProject.Application.Features.Designs.Specifications;
+using NasijGradProject.Domain.Contracts;
+using NasijGradProject.Domain.Entities;
 
 namespace NasijGradProject.Application.Features.Designs.Queries.GetDesigns;
 
-public sealed class GetDesignsQueryHandler(IApplicationDbContext db)
+public sealed class GetDesignsQueryHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<GetDesignsQuery, PaginatedResponse<DesignResponse>>
 {
     public async Task<PaginatedResponse<DesignResponse>> Handle(
@@ -16,29 +17,19 @@ public sealed class GetDesignsQueryHandler(IApplicationDbContext db)
         var pageIndex = Math.Max(1, request.PageIndex);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
-        var query = db.Designs
-            .AsNoTracking()
-            .Include(x => x.Revisions)
-            .Where(x => x.DesignerId == request.DesignerId)
-            .AsQueryable();
+        var spec = new DesignsByDesignerSpec(
+            request.DesignerId,
+            request.Status,
+            request.Search,
+            pageIndex,
+            pageSize);
 
-        if (request.Status is { } status)
-            query = query.Where(x => x.Status == status);
+        var repository = unitOfWork.GetRepository<Guid, Design>();
 
-        if (!string.IsNullOrWhiteSpace(request.Search))
-        {
-            var term = request.Search.Trim();
-            query = query.Where(x => x.Title.Contains(term) ||
-                                     (x.Description != null && x.Description.Contains(term)));
-        }
+        // Count uses the filter only; the page window never changes the total.
+        var total = await repository.GetCountAsync(spec, cancellationToken);
 
-        var total = await query.CountAsync(cancellationToken);
-
-        var designs = await query
-            .OrderByDescending(x => x.UpdatedAtUtc ?? x.CreatedAtUtc)
-            .Skip((pageIndex - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync(cancellationToken);
+        var designs = await repository.GetAllAsync(spec, cancellationToken);
 
         var data = designs
             .Select(design => DesignMappings.ToResponse(design, design.Revisions))

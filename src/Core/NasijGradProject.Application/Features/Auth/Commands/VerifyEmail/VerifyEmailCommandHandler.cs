@@ -1,8 +1,10 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Application.Features.Auth.Specifications;
+using NasijGradProject.Domain.Contracts;
+using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
 using NasijGradProject.Domain.Interfaces;
@@ -11,7 +13,7 @@ using NasijGradProject.Domain.Localization;
 namespace NasijGradProject.Application.Features.Auth.Commands.VerifyEmail;
 
 public sealed class VerifyEmailCommandHandler(
-    IApplicationDbContext db,
+    IUnitOfWork unitOfWork,
     IApplicationReadDbContext readDb,
     IOtpService otpService,
     ITokenService tokenService,
@@ -27,12 +29,16 @@ public sealed class VerifyEmailCommandHandler(
             cancellationToken);
 
         var normalizedEmail = request.Email.Trim().ToUpperInvariant();
-        var user = await db.Users.FirstOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail, cancellationToken)
+        var user = await unitOfWork.GetRepository<Guid, UserAccount>()
+            .GetFirstOrDefaultAsync(
+                new UserByNormalizedEmailSpec(normalizedEmail),
+                cancellationToken,
+                changeTracker: true)
             ?? throw new BadRequestException(ErrorCodes.OtpInvalid);
 
         user.AccountStatus = Domain.Enums.AccountStatus.Active;
         user.RecordLogin(clock.UtcNow);
-        await db.SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         try
         {

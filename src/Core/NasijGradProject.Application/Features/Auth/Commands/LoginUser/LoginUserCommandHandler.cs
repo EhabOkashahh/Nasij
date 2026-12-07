@@ -1,9 +1,10 @@
 using MediatR;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Application.Features.Auth.Specifications;
+using NasijGradProject.Domain.Contracts;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
@@ -13,7 +14,7 @@ using NasijGradProject.Domain.Localization;
 namespace NasijGradProject.Application.Features.Auth.Commands.LoginUser;
 
 public sealed class LoginUserCommandHandler(
-    IApplicationDbContext db,
+    IUnitOfWork unitOfWork,
     IApplicationReadDbContext readDb,
     IPasswordHasher<UserAccount> passwordHasher,
     ITokenService tokenService,
@@ -23,7 +24,11 @@ public sealed class LoginUserCommandHandler(
     public async Task<LoginResponse> Handle(LoginUserCommand request, CancellationToken cancellationToken)
     {
         var normalizedEmail = request.Email.Trim().ToUpperInvariant();
-        var user = await db.Users.FirstOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail, cancellationToken);
+        var user = await unitOfWork.GetRepository<Guid, UserAccount>()
+            .GetFirstOrDefaultAsync(
+                new UserByNormalizedEmailSpec(normalizedEmail),
+                cancellationToken,
+                changeTracker: true);
 
         if (user is null)
             throw new UnAuthorizedException(ErrorCodes.InvalidCredentials);
@@ -46,7 +51,7 @@ public sealed class LoginUserCommandHandler(
 
         var now = clock.UtcNow;
         user.RecordLogin(now);
-        await db.SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         try
         {

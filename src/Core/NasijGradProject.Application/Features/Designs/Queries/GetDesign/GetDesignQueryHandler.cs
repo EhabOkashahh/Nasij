@@ -1,25 +1,24 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
-using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models.Designs;
+using NasijGradProject.Application.Features.Designs.Specifications;
+using NasijGradProject.Domain.Contracts;
+using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Exceptions;
 using NasijGradProject.Domain.Localization;
 
 namespace NasijGradProject.Application.Features.Designs.Queries.GetDesign;
 
-public sealed class GetDesignQueryHandler(IApplicationDbContext db)
+public sealed class GetDesignQueryHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<GetDesignQuery, DesignDetailResponse>
 {
     public async Task<DesignDetailResponse> Handle(
         GetDesignQuery request,
         CancellationToken cancellationToken)
     {
-        var design = await db.Designs
-            .AsNoTracking()
-            .Include(x => x.Revisions)
-            .FirstOrDefaultAsync(
-                x => x.Id == request.DesignId && x.DesignerId == request.DesignerId,
-                cancellationToken)
+        var spec = new DesignByIdSpec(request.DesignId, request.DesignerId);
+
+        var design = await unitOfWork.GetRepository<Guid, Design>()
+            .GetAsync(spec, cancellationToken)
             ?? throw new NotFoundException(ErrorCodes.DesignNotFound);
 
         return DesignMappings.ToDetail(design, design.Revisions);

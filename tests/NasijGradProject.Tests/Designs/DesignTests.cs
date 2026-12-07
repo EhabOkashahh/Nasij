@@ -17,6 +17,7 @@ using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
 using NasijGradProject.Domain.Localization;
+using NasijGradProject.Infrastructure.Persistence;
 using NSubstitute;
 
 namespace NasijGradProject.Tests.Designs;
@@ -30,7 +31,7 @@ public class DesignTests
     public async Task CreateDesign_WithSpec_CreatesFirstRevisionAndSetsCurrent()
     {
         await using var db = TestDb.CreateWriteDb();
-        var handler = new CreateDesignCommandHandler(db);
+        var handler = new CreateDesignCommandHandler(new UnitOfWork(db));
 
         var result = await handler.Handle(
             new CreateDesignCommand(
@@ -66,7 +67,7 @@ public class DesignTests
     public async Task CreateDesign_WithoutSpec_LeavesNoRevision()
     {
         await using var db = TestDb.CreateWriteDb();
-        var handler = new CreateDesignCommandHandler(db);
+        var handler = new CreateDesignCommandHandler(new UnitOfWork(db));
 
         var result = await handler.Handle(
             new CreateDesignCommand(DesignerId, "Untitled", null, null, null, null, null, null, null, null, null),
@@ -84,7 +85,7 @@ public class DesignTests
         await using var db = TestDb.CreateWriteDb();
         var created = await CreateDesignAsync(db);
 
-        var handler = new AddDesignRevisionCommandHandler(db);
+        var handler = new AddDesignRevisionCommandHandler(new UnitOfWork(db));
         var result = await handler.Handle(
             new AddDesignRevisionCommand(
                 DesignerId,
@@ -118,7 +119,7 @@ public class DesignTests
         design.Status = DesignStatus.Archived;
         await db.SaveChangesAsync();
 
-        var handler = new AddDesignRevisionCommandHandler(db);
+        var handler = new AddDesignRevisionCommandHandler(new UnitOfWork(db));
         var act = () => handler.Handle(
             new AddDesignRevisionCommand(
                 DesignerId, created.Id, new GarmentSpec(), null, null, null,
@@ -135,7 +136,7 @@ public class DesignTests
         await using var db = TestDb.CreateWriteDb();
         var created = await CreateDesignAsync(db);
 
-        var handler = new GetDesignQueryHandler(db);
+        var handler = new GetDesignQueryHandler(new UnitOfWork(db));
         var act = () => handler.Handle(new GetDesignQuery(OtherDesignerId, created.Id), CancellationToken.None);
 
         await act.Should().ThrowAsync<NotFoundException>()
@@ -148,7 +149,7 @@ public class DesignTests
         await using var db = TestDb.CreateWriteDb();
         var created = await CreateDesignAsync(db);
 
-        var handler = new UpdateDesignCommandHandler(db);
+        var handler = new UpdateDesignCommandHandler(new UnitOfWork(db));
         var result = await handler.Handle(
             new UpdateDesignCommand(DesignerId, created.Id, "  Renamed  ", " ", DesignStatus.Draft),
             CancellationToken.None);
@@ -164,7 +165,7 @@ public class DesignTests
         await using var db = TestDb.CreateWriteDb();
         var created = await CreateDesignAsync(db);
 
-        var handler = new ArchiveDesignCommandHandler(db);
+        var handler = new ArchiveDesignCommandHandler(new UnitOfWork(db));
         var result = await handler.Handle(new ArchiveDesignCommand(DesignerId, created.Id), CancellationToken.None);
 
         result.Status.Should().Be(DesignStatus.Archived);
@@ -179,7 +180,7 @@ public class DesignTests
         await CreateDesignAsync(db, "Summer shirt");
         await CreateDesignAsync(db, "Other designer coat", OtherDesignerId);
 
-        var handler = new GetDesignsQueryHandler(db);
+        var handler = new GetDesignsQueryHandler(new UnitOfWork(db));
         var result = await handler.Handle(
             new GetDesignsQuery(DesignerId, "gown", null, 1, 20),
             CancellationToken.None);
@@ -207,7 +208,7 @@ public class DesignTests
                 ["bom"] = new JsonArray()
             });
 
-        var handler = new GenerateDesignTechPackCommandHandler(db, client);
+        var handler = new GenerateDesignTechPackCommandHandler(new UnitOfWork(db), client);
         var result = await handler.Handle(
             new GenerateDesignTechPackCommand(
                 DesignerId,
@@ -251,7 +252,7 @@ public class DesignTests
                 ["fabricGsm"] = 220
             });
 
-        var handler = new GenerateDesignFabricEstimateCommandHandler(db, client);
+        var handler = new GenerateDesignFabricEstimateCommandHandler(new UnitOfWork(db), client);
         var result = await handler.Handle(
             new GenerateDesignFabricEstimateCommand(
                 DesignerId,
@@ -283,7 +284,7 @@ public class DesignTests
         string title = "Evening gown",
         Guid? designerId = null)
     {
-        var handler = new CreateDesignCommandHandler(db);
+        var handler = new CreateDesignCommandHandler(new UnitOfWork(db));
         return await handler.Handle(
             new CreateDesignCommand(
                 designerId ?? DesignerId,

@@ -13,6 +13,7 @@ using NasijGradProject.Application.Features.Auth.Commands.VerifyResetOtp;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Interfaces;
+using NasijGradProject.Infrastructure.Persistence;
 using NSubstitute;
 
 namespace NasijGradProject.Tests;
@@ -35,7 +36,7 @@ public class AuthOtpCommandHandlerTests
         var tokenService = CreateTokenService();
 
         var handler = new VerifyEmailCommandHandler(
-            writeDb, readDb, otpService, tokenService, CreateClock(),
+            new UnitOfWork(writeDb), readDb, otpService, tokenService, CreateClock(),
             Substitute.For<ILogger<VerifyEmailCommandHandler>>());
 
         var response = await handler.Handle(new VerifyEmailCommand(Email, "123456"), CancellationToken.None);
@@ -56,7 +57,7 @@ public class AuthOtpCommandHandlerTests
         var emailSender = Substitute.For<IEmailSender>();
 
         var handler = new ForgotPasswordCommandHandler(
-            writeDb, otpService, emailSender, TestOtpOptions(),
+            new UnitOfWork(writeDb), otpService, emailSender, TestOtpOptions(),
             Substitute.For<ILogger<ForgotPasswordCommandHandler>>());
 
         var response = await handler.Handle(new ForgotPasswordCommand(Email), CancellationToken.None);
@@ -76,7 +77,7 @@ public class AuthOtpCommandHandlerTests
         var emailSender = Substitute.For<IEmailSender>();
 
         var handler = new ForgotPasswordCommandHandler(
-            writeDb, otpService, emailSender, TestOtpOptions(),
+            new UnitOfWork(writeDb), otpService, emailSender, TestOtpOptions(),
             Substitute.For<ILogger<ForgotPasswordCommandHandler>>());
 
         await handler.Handle(new ForgotPasswordCommand(Email), CancellationToken.None);
@@ -102,7 +103,7 @@ public class AuthOtpCommandHandlerTests
         var emailSender = Substitute.For<IEmailSender>();
 
         var handler = new ResendVerificationCommandHandler(
-            writeDb, otpService, emailSender, TestOtpOptions(),
+            new UnitOfWork(writeDb), otpService, emailSender, TestOtpOptions(),
             Substitute.For<ILogger<ResendVerificationCommandHandler>>());
 
         var response = await handler.Handle(new ResendVerificationCommand(Email), CancellationToken.None);
@@ -120,7 +121,7 @@ public class AuthOtpCommandHandlerTests
             .Returns(new OtpIssueResult("987654", Now.AddMinutes(10)));
 
         var handler = new VerifyResetOtpCommandHandler(
-            writeDb, otpService);
+            new UnitOfWork(writeDb), otpService);
 
         var response = await handler.Handle(
             new VerifyResetOtpCommand(Email, "123456"),
@@ -145,7 +146,7 @@ public class AuthOtpCommandHandlerTests
         var tokenService = CreateTokenService();
 
         var handler = new ResetPasswordCommandHandler(
-            writeDb, readDb, otpService, hasher, tokenService, CreateClock(),
+            new UnitOfWork(writeDb), readDb, otpService, hasher, tokenService, CreateClock(),
             Substitute.For<ILogger<ResetPasswordCommandHandler>>());
 
         var response = await handler.Handle(
