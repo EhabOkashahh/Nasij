@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using NasijGradProject.Application.Common.Models;
 using NasijGradProject.Domain.Exceptions;
@@ -11,7 +11,9 @@ public class GlobalErrorHandlingMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context, ILogger<GlobalErrorHandlingMiddleware> logger)
     {
-        var locale = ErrorMessages.ResolveLocale(context.Request.Headers["x-locale"].FirstOrDefault());
+        var locale = ErrorMessages.ResolveLocale(
+            context.Request.Headers["Accept-Language"].FirstOrDefault()
+            ?? context.Request.Headers["x-locale"].FirstOrDefault());
 
         try
         {
@@ -161,3 +163,4 @@ public class GlobalErrorHandlingMiddleware(RequestDelegate next)
         }
     }
 }
+
