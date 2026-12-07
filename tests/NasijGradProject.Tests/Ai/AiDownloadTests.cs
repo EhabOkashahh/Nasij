@@ -22,10 +22,11 @@ public class AiDownloadTests
         var client = Substitute.For<INasijAiClient>();
         var handler = new DownloadMediaQueryHandler(client);
 
-        await FluentActions
+        var ex = await FluentActions
             .Awaiting(() => handler.Handle(new DownloadMediaQuery("secrets/appsettings.json", null), CancellationToken.None))
-            .Should().ThrowAsync<AiBadRequestException>()
-            .WithMessage("*'outputs/'*downloaded*");
+            .Should().ThrowAsync<AiBadRequestException>();
+
+        ex.Which.Detail.Should().Contain("outputs/").And.Contain("downloaded");
 
         await client.DidNotReceiveWithAnyArgs()
             .GetMediaAsync(default!, default, default);
@@ -40,10 +41,11 @@ public class AiDownloadTests
 
         var handler = new DownloadMediaQueryHandler(client);
 
-        await FluentActions
+        var ex = await FluentActions
             .Awaiting(() => handler.Handle(new DownloadMediaQuery("outputs/a.bin", null), CancellationToken.None))
-            .Should().ThrowAsync<AiServiceUnavailableException>()
-            .WithMessage("*unsupported media type*");
+            .Should().ThrowAsync<AiServiceUnavailableException>();
+
+        ex.Which.Detail.Should().Contain("unsupported media type");
     }
 
     [Fact]
@@ -55,10 +57,11 @@ public class AiDownloadTests
 
         var handler = new DownloadMediaQueryHandler(client);
 
-        await FluentActions
+        var ex = await FluentActions
             .Awaiting(() => handler.Handle(new DownloadMediaQuery("outputs/big.png", null), CancellationToken.None))
-            .Should().ThrowAsync<AiServiceUnavailableException>()
-            .WithMessage("*32 MB*downloaded*");
+            .Should().ThrowAsync<AiServiceUnavailableException>();
+
+        ex.Which.Detail.Should().Contain("32 MB").And.Contain("downloaded");
     }
 
     [Fact]
@@ -95,8 +98,11 @@ public class AiDownloadTests
     {
         MediaFileNames.FromPath("outputs/no-extension", "image/png")
             .Should().Be("no-extension.png");
-        MediaFileNames.FromPath("outputs/weird?.svg", "image/svg+xml")
+        // Unsafe filename chars are sanitized; '?' is also treated as a query separator and stripped.
+        MediaFileNames.FromPath("outputs/weird*.svg", "image/svg+xml")
             .Should().Be("weird_.svg");
+        MediaFileNames.FromPath("outputs/front.png?t=1", "image/png")
+            .Should().Be("front.png");
         MediaFileNames.FromPath("outputs/../", "image/png")
             .Should().Be("download.png");
         MediaFileNames.FromPath("outputs/name.jpg", "image/png")
