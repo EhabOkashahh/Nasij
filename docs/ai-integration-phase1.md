@@ -1,6 +1,6 @@
 # NASIJ AI Integration — Phase 1 (Proxy)
 
-Status: **implemented, builds, 86/86 tests pass, deployed to MonsterASP**.
+Status: **implemented, builds, 125/125 tests pass, deployed to MonsterASP**.
 The frontend never calls FastAPI directly; everything goes through the .NET API:
 
 ```
@@ -13,9 +13,9 @@ projects and is documented in `docs/ai-integration-phase2.md`.
 ## Contract rules
 
 - All **tool** routes require `Authorization: Bearer <JWT>` for a user with the
-  `Designer` role. The media proxy is the single public route: generated photos and
-  SVGs can be viewed by anyone, but the tools themselves cannot be used without a
-  Designer token.
+  `Designer` role. The media proxy is the single public read route: generated photos and
+  SVGs can be viewed inline by anyone, but the tools themselves cannot be used without a
+  Designer token. The download route is **Designer-only** (same policy as the tools).
 - The frontend contract is **camelCase**; FastAPI speaks **snake_case**. The client
   converts request fields outbound and recursively camelizes JSON responses inbound.
 - Both camelCase and snake_case request aliases are accepted (see the matrix below),
@@ -42,7 +42,8 @@ projects and is documented in `docs/ai-integration-phase2.md`.
 | 12 | POST | `/api/v1/ai/update-artwork-position` | JSON | `/api/tool2/update-artwork-position` |
 | 13 | GET | `/api/v1/ai/size-chart` | — | `/api/size-chart` |
 | 14 | GET | `/api/v1/ai/fabric-presets` | — | `/api/fabric-presets` |
-| 15 | GET | `/api/v1/ai/media/{path}` | — (public read) | `/{path}` (only `outputs/…`) |
+| 15 | GET | `/api/v1/ai/media/{path}` | — (public read, inline) | `/{path}` (only `outputs/…`) |
+| 16 | GET | `/api/v1/ai/download/{path}` | — (Designer-only, attachment) | `/{path}` (only `outputs/…`) |
 
 ### 1. `image-to-sketch` (multipart)
 
@@ -230,6 +231,28 @@ Proxy rules:
 - Catalog endpoints use value-only camelization to keep their top-level map keys.
 - Only string values under keys ending in `url` are media-rewritten. URLs embedded
   inside SVG/HTML payload strings are returned as-is.
+
+### 16. `download` (Designer-only, attachment)
+
+```
+GET /api/v1/ai/download/outputs/editorial_front_a1b2.png  → attachment, image/png
+GET /api/v1/ai/download/outputs/editorial_front_a1b2.svg  → attachment, image/svg+xml
+```
+
+- Same source as the media proxy: the `outputs/…` path the AI returned (swap
+  `/api/v1/ai/media/` for `/api/v1/ai/download/` to download instead of preview).
+- **Designer-only** (`DesignerOnly` policy, JWT required) — unlike the public inline
+  media proxy, downloading is an authenticated action.
+- The format is determined by the path (a `.png` URL downloads PNG, a `.svg` URL
+  downloads SVG). One request returns one file.
+- Enforces the same `outputs/` path allowlist, 32 MB size cap, and content-type
+  allowlist (`image/png`, `image/jpeg`, `image/webp`, `image/svg+xml`, `text/html`,
+  `application/pdf`) as the media proxy. Paths outside `outputs/` are rejected with
+  400; oversize / unsupported content types return 502.
+- Returns `Content-Disposition: attachment; filename="<name>.<ext>"`,
+  `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store`. The filename is
+  derived from the path segment and its extension is forced to match the verified
+  content type (falls back to `download.<ext>`).
 
 ## Error mapping
 
