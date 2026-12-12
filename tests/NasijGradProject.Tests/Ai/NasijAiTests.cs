@@ -10,6 +10,7 @@ using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.API.Contracts;
 using NasijGradProject.API.Controllers;
 using NasijGradProject.Application.Common.Models.Ai;
+using NasijGradProject.Application.Features.Ai.Commands.ExportCadSvg;
 using NasijGradProject.Application.Features.Ai.Commands.GenerateTechPack;
 using NasijGradProject.Application.Features.Ai.Commands.ImageToSketch;
 using NasijGradProject.Application.Features.Ai.Commands.RecalculateSize;
@@ -38,7 +39,7 @@ public class NasijAiTests
         });
 
         var result = await client.ImageToSketchAsync(
-            new ImageToSketchInput(File("front.png"), null, null, "keep silhouette", true),
+            new ImageToSketchInput(File("front.png"), null, null, "keep silhouette", true, null, null, null, null, null),
             CancellationToken.None);
 
         body.Should().Contain("filename=front.png")
@@ -64,7 +65,7 @@ public class NasijAiTests
             """)));
 
         var result = await client.ImageToSketchAsync(
-            new ImageToSketchInput(File("front.png"), null, null, null, false),
+            new ImageToSketchInput(File("front.png"), null, null, null, false, null, null, null, null, null),
             CancellationToken.None);
 
         result["editorialFlatUrl"]!.GetValue<string>()
@@ -88,7 +89,8 @@ public class NasijAiTests
                 new GarmentSpec { GarmentCategory = "outerwear", GlobalSize = "XL" },
                 "make it oversized",
                 null, null, null, null, null, null, null,
-                true),
+                true,
+                null, null),
             CancellationToken.None);
 
         body.Should().Contain("spec_json")
@@ -111,7 +113,7 @@ public class NasijAiTests
 
         await client.SketchToSketchAsync(
             new SketchToSketchInput(
-                null, null, File("rough.png"), null, null, null, null, null, null, true),
+                null, null, File("rough.png"), null, null, null, null, null, null, true, null, null),
             CancellationToken.None);
 
         body.Should().Contain("name=file")
@@ -241,6 +243,17 @@ public class NasijAiTests
     }
 
     [Theory]
+    [InlineData("/outputs/front.png", "/outputs/front.png")]
+    [InlineData("/api/v1/ai/media/outputs/front.png", "/outputs/front.png")]
+    [InlineData("https://nasijmain.onrender.com/outputs/front.png", "/outputs/front.png")]
+    [InlineData("https://nasij.runasp.net/api/v1/ai/media/outputs/front.png", "/outputs/front.png")]
+    [InlineData("https://nasij.runasp.net/api/v1/ai/media/outputs/front.png?v=2", "/outputs/front.png?v=2")]
+    [InlineData("data:image/png;base64,AAA", "data:image/png;base64,AAA")]
+    [InlineData("https://example.com/logo.png", "https://example.com/logo.png")]
+    public void MediaUrl_NormalisesUpstreamAndProxyForms(string input, string expected) =>
+        AiMediaUrls.ToUpstream(input).Should().Be(expected);
+
+    [Theory]
     [InlineData("garment_category", "garmentCategory")]
     [InlineData("x_pct", "xPct")]
     [InlineData("poms", "poms")]
@@ -325,7 +338,7 @@ public class NasijAiTests
     }
 
     [Fact]
-    public async Task ImageToSketchHandler_PinsRemoveBackgroundToFalse()
+    public async Task ImageToSketchHandler_ForcesRemoveBackgroundFalse_AndForwardsStyleFields()
     {
         var client = Substitute.For<INasijAiClient>();
         client.ImageToSketchAsync(Arg.Any<ImageToSketchInput>(), Arg.Any<CancellationToken>())
@@ -333,12 +346,125 @@ public class NasijAiTests
 
         var handler = new ImageToSketchCommandHandler(client);
         await handler.Handle(
-            new ImageToSketchCommand(File("front.png"), null, null, "notes", RemoveBackground: true),
+            new ImageToSketchCommand(
+                File("front.png"), null, null, "notes",
+                RemoveBackground: true,
+                Prompt: "line art only",
+                OutputStyle: "line_art",
+                Style: "flat",
+                Mode: "sketch",
+                AspectRatio: "3:2"),
             CancellationToken.None);
 
         await client.Received(1).ImageToSketchAsync(
-            Arg.Is<ImageToSketchInput>(input => input.RemoveBackground == false),
+            Arg.Is<ImageToSketchInput>(input =>
+                input.RemoveBackground == false &&
+                input.Prompt == "line art only" &&
+                input.OutputStyle == "line_art" &&
+                input.Style == "flat" &&
+                input.Mode == "sketch" &&
+                input.AspectRatio == "3:2"),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ImageToSketch_DefaultsOutputStyleAndAspectRatio()
+    {
+        string? body = null;
+        var client = CreateClient(async request =>
+        {
+            body = await request.Content!.ReadAsStringAsync();
+            return Json("""{"status":"ok"}""");
+        });
+
+        await client.ImageToSketchAsync(
+            new ImageToSketchInput(File("front.png"), null, null, null, true, null, null, null, null, null),
+            CancellationToken.None);
+
+        body.Should().Contain("output_style")
+            .And.Contain("colored")
+            .And.Contain("aspect_ratio")
+            .And.Contain("3:2")
+            .And.NotContain("name=prompt");
+    }
+
+    [Fact]
+    public async Task ExportCadSvg_SendsCombinedViewAndOutputStyle()
+    {
+        string? body = null;
+        var client = CreateClient(async request =>
+        {
+            body = await request.Content!.ReadAsStringAsync();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("<svg/>", Encoding.UTF8, "image/svg+xml")
+            };
+        });
+
+        await client.ExportCadSvgAsync(
+            new ExportCadSvgInput(
+                "/api/v1/ai/media/outputs/front.png",
+                null,
+                "/outputs/combined.png",
+                null,
+                "combined",
+                "line_art",
+                "style-1"),
+            CancellationToken.None);
+
+        body.Should().Contain("front_image_url")
+            .And.Contain("/outputs/front.png")
+            .And.Contain("image_url")
+            .And.Contain("/outputs/combined.png")
+            .And.Contain("\"view\":\"combined\"")
+            .And.Contain("output_style")
+            .And.Contain("line_art");
+    }
+
+    [Fact]
+    public void ExportCadSvgValidator_ChecksViewAndImageRequirement()
+    {
+        var validator = new ExportCadSvgCommandValidator();
+
+        validator.Validate(new ExportCadSvgCommand(null, null, null, null, "combined", null, null))
+            .IsValid.Should().BeFalse();
+
+        validator.Validate(new ExportCadSvgCommand(
+                "/outputs/f.png", "/outputs/b.png", null, null, "combined", "auto", null))
+            .IsValid.Should().BeTrue();
+
+        validator.Validate(new ExportCadSvgCommand(null, null, "/outputs/both.png", null, "combined", null, null))
+            .IsValid.Should().BeTrue();
+
+        validator.Validate(new ExportCadSvgCommand(null, null, null, null, "side", null, null))
+            .IsValid.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("colored", true)]
+    [InlineData("line_art", true)]
+    [InlineData("watercolour", false)]
+    public void ImageToSketchValidator_ChecksOutputStyle(string outputStyle, bool expected)
+    {
+        var validator = new ImageToSketchCommandValidator(new NasijAiOptions());
+        var command = new ImageToSketchCommand(
+            File("front.png"), null, null, null, true, null, outputStyle, null, null, null);
+
+        validator.Validate(command).IsValid.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("front", true)]
+    [InlineData("front_and_back", true)]
+    [InlineData("side", false)]
+    public void SketchToSketchValidator_ChecksViews(string views, bool expected)
+    {
+        var validator = new SketchToSketchCommandValidator(new NasijAiOptions());
+        var command = new SketchToSketchCommand(
+            """{"garmentType":"shirt"}""", "edit", null, null, null, null, null,
+            null, null, true, views, null);
+
+        validator.Validate(command).IsValid.Should().Be(expected);
     }
 
     [Fact]
@@ -348,7 +474,7 @@ public class NasijAiTests
 
         await FluentActions
             .Awaiting(() => handler.Handle(
-                new SketchToSketchCommand("{not valid json", "edit", null, null, null, null, null, null, null, true),
+                new SketchToSketchCommand("{not valid json", "edit", null, null, null, null, null, null, null, true, null, null),
                 CancellationToken.None))
             .Should().ThrowAsync<ValidationException>();
     }
@@ -420,7 +546,7 @@ public class NasijAiTests
 
         var handler = new SketchToSketchCommandHandler(client);
         await handler.Handle(
-            new SketchToSketchCommand(ImageToSketchEnvelope, "make it crewneck", null, null, null, null, null, null, null, true),
+            new SketchToSketchCommand(ImageToSketchEnvelope, "make it crewneck", null, null, null, null, null, null, null, true, null, null),
             CancellationToken.None);
 
         await client.Received(1).SketchToSketchAsync(
@@ -437,7 +563,7 @@ public class NasijAiTests
         var validator = new SketchToSketchCommandValidator(new NasijAiOptions());
 
         var result = await validator.ValidateAsync(
-            new SketchToSketchCommand("   ", "make it crewneck", null, null, null, null, null, null, null, true));
+            new SketchToSketchCommand("   ", "make it crewneck", null, null, null, null, null, null, null, true, null, null));
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(error => error.ErrorMessage.Contains("'spec' field"));
@@ -449,7 +575,7 @@ public class NasijAiTests
         var validator = new SketchToSketchCommandValidator(new NasijAiOptions());
 
         var result = await validator.ValidateAsync(
-            new SketchToSketchCommand(null, null, File("rough.png"), null, null, null, null, null, null, true));
+            new SketchToSketchCommand(null, null, File("rough.png"), null, null, null, null, null, null, true, null, null));
 
         result.IsValid.Should().BeTrue();
     }

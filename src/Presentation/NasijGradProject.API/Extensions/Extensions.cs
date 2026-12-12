@@ -38,7 +38,9 @@ public static class Extensions
             options.AddPolicy("AllowAll", policy => policy
                 .AllowAnyOrigin()
                 .AllowAnyHeader()
-                .AllowAnyMethod());
+                .AllowAnyMethod()
+                // The browser must read these on the SVG export response.
+                .WithExposedHeaders("Content-Disposition", "X-CAD-Cache"));
         });
         services.AddInfrastructureServices(configuration);
         services.AddApplicationServices();

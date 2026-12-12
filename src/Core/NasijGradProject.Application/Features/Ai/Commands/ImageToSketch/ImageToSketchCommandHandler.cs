@@ -15,8 +15,13 @@ public sealed class ImageToSketchCommandHandler(INasijAiClient client)
                 request.BackImage,
                 request.DetailImage,
                 request.Notes,
-                // Pinned to false for now: background removal is not enabled yet.
+                // Forced to false until background removal is enabled on purpose.
                 // The form field is still accepted so the frontend contract stays stable.
-                RemoveBackground: false),
+                RemoveBackground: false,
+                request.Prompt,
+                request.OutputStyle,
+                request.Style,
+                request.Mode,
+                request.AspectRatio),
             cancellationToken);
 }

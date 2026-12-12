@@ -53,7 +53,12 @@ public sealed class AiController(ISender sender) : ControllerBase
                 ToAiFile(back, backImage),
                 ToAiFile(detail, detailImage),
                 form.Notes,
-                form.ResolveRemoveBackground()),
+                form.ResolveRemoveBackground(),
+                form.ResolvePrompt(),
+                form.ResolveOutputStyle(),
+                form.ResolveStyle(),
+                form.ResolveMode(),
+                form.ResolveAspectRatio()),
             ct);
 
         return Ok(result);
@@ -74,12 +79,14 @@ public sealed class AiController(ISender sender) : ControllerBase
         var currentFront = form.ResolveCurrentFrontPng();
         var currentBack = form.ResolveCurrentBackPng();
         var refImage = form.ResolveRefImage();
+        var overlay = form.ResolveOverlay();
 
         await using var front = frontFile?.OpenReadStream();
         await using var back = backFile?.OpenReadStream();
         await using var currentFrontStream = currentFront?.OpenReadStream();
         await using var currentBackStream = currentBack?.OpenReadStream();
         await using var reference = refImage?.OpenReadStream();
+        await using var overlayStream = overlay?.OpenReadStream();
 
         var result = await sender.Send(
             new SketchToSketchCommand(
@@ -92,7 +99,9 @@ public sealed class AiController(ISender sender) : ControllerBase
                 ToAiFile(reference, refImage),
                 form.ResolveSourceFrontUrl(),
                 form.ResolveSourceBackUrl(),
-                form.ResolveAutoRender()),
+                form.ResolveAutoRender(),
+                form.ResolveViews(),
+                ToAiFile(overlayStream, overlay)),
             ct);
 
         return Ok(result);
@@ -123,7 +132,10 @@ public sealed class AiController(ISender sender) : ControllerBase
                     "sourceBackUrl", "source_back_url",
                     "backImageUrl", "back_image_url",
                     "baseBackImageUrl", "base_back_image_url"),
-                AiJsonBody.Bool(body, "autoRender", "auto_render") ?? true),
+                AiJsonBody.Bool(body, "autoRender", "auto_render") ?? true,
+                AiJsonBody.String(body, "views"),
+                // The rough-sketch overlay is a file, so it is only accepted as multipart.
+                null),
             ct);
 
         return Ok(result);
@@ -248,9 +260,22 @@ public sealed class AiController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(
             new ExportCadSvgCommand(
-                AiJsonBody.String(body, "frontImageUrl", "front_image_url"),
-                AiJsonBody.String(body, "backImageUrl", "back_image_url"),
+                AiJsonBody.String(body,
+                    "frontImageUrl", "front_image_url",
+                    "frontUrl", "front_url",
+                    "sourceFrontUrl", "source_front_url",
+                    "front"),
+                AiJsonBody.String(body,
+                    "backImageUrl", "back_image_url",
+                    "backUrl", "back_url",
+                    "sourceBackUrl", "source_back_url",
+                    "back"),
+                AiJsonBody.String(body,
+                    "imageUrl", "image_url",
+                    "image", "imageBase64", "image_base64"),
+                AiJsonBody.String(body, "combinedImageUrl", "combined_image_url"),
                 AiJsonBody.String(body, "view") ?? "front",
+                AiJsonBody.String(body, "outputStyle", "output_style"),
                 AiJsonBody.String(body, "jobId", "job_id")),
             ct);
 

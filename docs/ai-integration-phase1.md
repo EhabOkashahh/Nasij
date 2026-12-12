@@ -53,10 +53,12 @@ projects and is documented in `docs/ai-integration-phase2.md`.
 | Back image | `backImage` | `back_image` |
 | Detail image | `detailImage` | `detail_image` |
 | Notes | `notes` | — |
-| Remove background | `removeBackground` | `remove_background` |
-
-`removeBackground` is accepted for contract stability but **pinned to `false`** in the
-handler until upstream background removal is verified.
+| Prompt | `prompt` | — |
+| Output style | `outputStyle` | `output_style` (`colored` \| `line_art`, default `colored`) |
+| Style | `style` | — |
+| Mode | `mode` | — |
+| Aspect ratio | `aspectRatio` | `aspect_ratio` (default `3:2`) |
+| Remove background | `removeBackground` | `remove_background` (pinned to `false` in the handler) |
 
 ### 2. `sketch-to-sketch` (multipart or JSON)
 
@@ -72,12 +74,14 @@ Multipart aliases:
 |---|---|---|
 | Spec (text, required in spec mode) | `spec` | `specJson`, `spec_json`, `garmentSpec`, `garment_spec` |
 | Spec (file) | `spec` | `spec_file`, `spec_json`, `response` |
-| Instruction | `instruction` | `editPrompt`, `edit_prompt` |
+| Instruction | `instruction` | `editPrompt`, `edit_prompt`, `prompt` |
 | Front file | `file` | `frontFile`, `front_file` |
 | Back file | `backFile` | `back_file` |
 | Current front PNG | `currentFrontPng` | `current_front_png` |
 | Current back PNG | `currentBackPng` | `current_back_png` |
 | Reference image | `refImage` | `ref_image` |
+| Rough-sketch overlay (file) | `overlay` | — (multipart only) |
+| Views to edit | `views` | `front_and_back` \| `front` \| `back` (default `front_and_back`) |
 | Front source URL | `sourceFrontUrl` | `source_front_url`, `frontImageUrl`, `front_image_url`, `baseImageUrl`, `base_image_url` |
 | Back source URL | `sourceBackUrl` | `source_back_url`, `backImageUrl`, `back_image_url`, `baseBackImageUrl`, `base_back_image_url` |
 | Auto render | `autoRender` (default `true`) | `auto_render` |
@@ -138,12 +142,25 @@ uploads can legitimately exceed the single-image cap.
 ### 9. `export-cad-svg` (JSON)
 
 ```json
-{ "frontImageUrl": "…", "backImageUrl": "…", "view": "front", "jobId": "…" }
+{
+  "frontImageUrl": "…",
+  "backImageUrl": "…",
+  "imageUrl": "…",
+  "combinedImageUrl": "…",
+  "view": "front",
+  "outputStyle": "auto",
+  "jobId": "…"
+}
 ```
 
-- Aliases: `front_image_url`, `back_image_url`, `job_id`.
-- `view` must be `front` or `back` (defaults to `front`); the URL for the requested
-  view is required.
+- Aliases: `front_image_url`, `front_url`, `source_front_url`, `front`;
+  `back_image_url`, `back_url`, `source_back_url`, `back`; `image_url`, `image`,
+  `image_base64`; `combined_image_url`, `output_style`, `job_id`.
+- `view` must be `front`, `back` or `combined` (defaults to `front`).
+  `combined` needs `imageUrl`, or both `frontImageUrl` and `backImageUrl`.
+- `outputStyle` is `auto`, `colored` or `line_art` (defaults to `auto`).
+- Image values may be a proxy path, an upstream `/outputs/...` path, an absolute URL,
+  a `data:image/...;base64,...` URI or raw base64. Values up to 8 MB are accepted.
 - Returns the SVG as a file download (`image/svg+xml`) and mirrors the upstream
   `X-CAD-Cache` value (`hit`/`miss`) on the response.
 
@@ -346,6 +363,7 @@ routes, ownership rules, and the migration.
   only when `NASIJ_AI_API_KEY` is set.
 - Exact response shapes for the pass-through endpoints still need confirmation against
   a stable live service.
-- `removeBackground` remains pinned to `false` until upstream background removal is
-  verified.
+- `removeBackground` is accepted but **pinned to `false`** in the handler until upstream
+  background removal is verified. Change it in
+  `ImageToSketchCommandHandler.Handle` when you want it on.
 - URLs embedded inside SVG/HTML payload strings are not rewritten by the proxy.

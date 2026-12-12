@@ -5,7 +5,12 @@ public sealed record ImageToSketchInput(
     AiFile? BackImage,
     AiFile? DetailImage,
     string? Notes,
-    bool RemoveBackground);
+    bool RemoveBackground,
+    string? Prompt,
+    string? OutputStyle,
+    string? Style,
+    string? Mode,
+    string? AspectRatio);
 
 /// <summary>
 /// Stage 02 input. A spec is optional for a direct rough-sketch upload, and an
@@ -23,7 +28,9 @@ public sealed record SketchToSketchInput(
     AiFile? RefImage,
     string? SourceFrontUrl,
     string? SourceBackUrl,
-    bool AutoRender);
+    bool AutoRender,
+    string? Views,
+    AiFile? Overlay);
 
 public sealed record RecalculateSizeInput(
     GarmentSpec Spec,
@@ -54,7 +61,10 @@ public sealed record MashupToSketchInput(
 public sealed record ExportCadSvgInput(
     string? FrontImageUrl,
     string? BackImageUrl,
+    string? ImageUrl,
+    string? CombinedImageUrl,
     string View,
+    string? OutputStyle,
     string? JobId);
 
 public sealed record EditorialFlatInput(

@@ -12,7 +12,10 @@ public sealed class ExportCadSvgCommandHandler(INasijAiClient client)
             new ExportCadSvgInput(
                 request.FrontImageUrl,
                 request.BackImageUrl,
+                request.ImageUrl,
+                request.CombinedImageUrl,
                 request.View.Trim().ToLowerInvariant(),
+                request.OutputStyle?.Trim().ToLowerInvariant(),
                 request.JobId),
             cancellationToken);
 }
