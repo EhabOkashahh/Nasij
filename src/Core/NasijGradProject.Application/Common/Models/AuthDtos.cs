@@ -47,6 +47,8 @@ public sealed record ResetPasswordRequest(
 
 public sealed record AuthMessageResponse(string Message);
 
+public sealed record CheckEmailResponse(string Email, bool Exists, string Message);
+
 public sealed record LoginResponse(
     string AccessToken,
     DateTime ExpiresAtUtc,

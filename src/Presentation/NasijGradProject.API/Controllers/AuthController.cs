@@ -10,6 +10,7 @@ using NasijGradProject.Application.Features.Auth.Commands.ResetPassword;
 using NasijGradProject.Application.Features.Auth.Commands.ResendVerification;
 using NasijGradProject.Application.Features.Auth.Commands.VerifyEmail;
 using NasijGradProject.Application.Features.Auth.Commands.VerifyResetOtp;
+using NasijGradProject.Application.Features.Auth.Queries.CheckEmail;
 using NasijGradProject.Application.Features.Auth.Queries.GetCurrentUser;
 using NasijGradProject.Domain.Exceptions;
 using NasijGradProject.Domain.Localization;
@@ -106,6 +107,17 @@ public sealed class AuthController(ISender sender) : ControllerBase
             request.Ticket,
             request.NewPassword,
             request.ConfirmPassword), ct);
+        return Ok(response);
+    }
+
+    [HttpGet("check-email")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(CheckEmailResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CheckEmail([FromQuery] string? email, CancellationToken ct)
+    {
+        var response = await sender.Send(new CheckEmailQuery(email), ct);
         return Ok(response);
     }
 
