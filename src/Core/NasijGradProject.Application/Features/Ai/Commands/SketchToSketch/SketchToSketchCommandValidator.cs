@@ -6,6 +6,8 @@ namespace NasijGradProject.Application.Features.Ai.Commands.SketchToSketch;
 
 public sealed class SketchToSketchCommandValidator : AbstractValidator<SketchToSketchCommand>
 {
+    private static readonly string[] Views = ["front_and_back", "front", "back"];
+
     public SketchToSketchCommandValidator(NasijAiOptions options)
     {
         var fileValidator = new AiFileValidator(options);
@@ -31,9 +33,15 @@ public sealed class SketchToSketchCommandValidator : AbstractValidator<SketchToS
         RuleFor(x => x.CurrentFrontPng).SetValidator(fileValidator);
         RuleFor(x => x.CurrentBackPng).SetValidator(fileValidator);
         RuleFor(x => x.RefImage).SetValidator(fileValidator);
+        RuleFor(x => x.Overlay).SetValidator(fileValidator);
 
         RuleFor(x => x.SourceFrontUrl).MaximumLength(2048);
         RuleFor(x => x.SourceBackUrl).MaximumLength(2048);
+
+        RuleFor(x => x.Views)
+            .Must(views => Views.Contains(views!.Trim(), StringComparer.OrdinalIgnoreCase))
+            .When(x => !string.IsNullOrWhiteSpace(x.Views))
+            .WithMessage("views must be one of: front_and_back, front, back.");
     }
 
     private static bool IsDirectUpload(SketchToSketchCommand command) =>

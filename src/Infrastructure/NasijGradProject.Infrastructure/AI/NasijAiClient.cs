@@ -43,6 +43,24 @@ public sealed class NasijAiClient(
             AddFile(form, "detail_image", input.DetailImage);
 
         form.Add(new StringContent(input.Notes ?? string.Empty, Encoding.UTF8), "notes");
+
+        if (!string.IsNullOrWhiteSpace(input.Prompt))
+            form.Add(new StringContent(input.Prompt, Encoding.UTF8), "prompt");
+
+        form.Add(
+            new StringContent(DefaultIfEmpty(input.OutputStyle, "colored"), Encoding.UTF8),
+            "output_style");
+
+        if (!string.IsNullOrWhiteSpace(input.Style))
+            form.Add(new StringContent(input.Style, Encoding.UTF8), "style");
+
+        if (!string.IsNullOrWhiteSpace(input.Mode))
+            form.Add(new StringContent(input.Mode, Encoding.UTF8), "mode");
+
+        form.Add(
+            new StringContent(DefaultIfEmpty(input.AspectRatio, "3:2"), Encoding.UTF8),
+            "aspect_ratio");
+
         form.Add(new StringContent(input.RemoveBackground ? "true" : "false"), "remove_background");
 
         using var request = new HttpRequestMessage(HttpMethod.Post, ImageToSketchPath) { Content = form };
@@ -63,6 +81,12 @@ public sealed class NasijAiClient(
             form.Add(new StringContent(input.Instruction, Encoding.UTF8), "instruction");
 
         form.Add(new StringContent(input.AutoRender ? "true" : "false"), "auto_render");
+
+        if (!string.IsNullOrWhiteSpace(input.Views))
+            form.Add(new StringContent(input.Views, Encoding.UTF8), "views");
+
+        if (input.Overlay is not null)
+            AddFile(form, "overlay", input.Overlay);
 
         if (input.FrontFile is not null)
             AddFile(form, "file", input.FrontFile);
@@ -193,7 +217,10 @@ public sealed class NasijAiClient(
         {
             ["front_image_url"] = AiMediaUrls.ToUpstream(input.FrontImageUrl),
             ["back_image_url"] = AiMediaUrls.ToUpstream(input.BackImageUrl),
+            ["image_url"] = AiMediaUrls.ToUpstream(input.ImageUrl),
+            ["combined_image_url"] = AiMediaUrls.ToUpstream(input.CombinedImageUrl),
             ["view"] = input.View,
+            ["output_style"] = DefaultIfEmpty(input.OutputStyle, "auto"),
             ["job_id"] = input.JobId
         };
 
@@ -471,6 +498,9 @@ public sealed class NasijAiClient(
 
         form.Add(content, field, file.FileName);
     }
+
+    private static string DefaultIfEmpty(string? value, string fallback) =>
+        string.IsNullOrWhiteSpace(value) ? fallback : value;
 
     private static string FormatNumber(double value) =>
         value.ToString("0.########", System.Globalization.CultureInfo.InvariantCulture);

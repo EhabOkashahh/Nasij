@@ -51,12 +51,15 @@ management working exactly as they do now.
 ### Multipart routes
 Do **not** set `Content-Type` manually; let the browser/HTTP client add the boundary.
 
-- `image-to-sketch`: `image` (required), `backImage?`, `detailImage?`, `notes?`.
-  Omit `removeBackground` (the server pins it to `false`).
+- `image-to-sketch`: `image` (required), `backImage?`, `detailImage?`, `notes?`,
+  `prompt?`, `outputStyle?` (`colored` \| `line_art`), `style?`, `mode?`,
+  `aspectRatio?`, `removeBackground?` (accepted, but the server pins it to `false`).
 - `sketch-to-sketch`: `spec` (JSON string — either the garment spec or a whole
   `image-to-sketch` response), `instruction`, optional `file`, `backFile`,
   `currentFrontPng`, `currentBackPng`, `refImage`, `sourceFrontUrl`, `sourceBackUrl`,
-  and `autoRender` (default `true`). Direct upload mode does not need `spec`/`instruction`.
+  `autoRender` (default `true`), `views` (`front_and_back` \| `front` \| `back`) and
+  `overlay` (rough-sketch file, multipart only). Direct upload mode does not need
+  `spec`/`instruction`.
 - `render-bottom`: `bottomSpecJson` (JSON string of the bottom spec), optional `image`,
   `notes`.
 - `mashup-to-sketch`: `images` repeated 1–4 times, optional `designBrief`.
@@ -76,9 +79,14 @@ Artwork rules: `zone` ∈ `left_chest`, `right_chest`, `center_chest`, `full_bac
 - `tech-pack`: `{ spec, editorialFlatUrl? }` (a bare spec is also accepted).
 - `editorial-flat`: `{ spec, instruction?, baseImageUrl? }` (a bare spec is also accepted).
 - `update-artwork-position`: `{ spec, artworkId, xPct, yPct, widthCm?, heightCm?, offsetFromNeckCm? }`
-- `export-cad-svg`: `{ frontImageUrl?, backImageUrl?, view: "front" | "back", jobId? }`.
-  The URL for the requested `view` is required. Request the response as a **blob**,
-  read the filename from `Content-Disposition`, and expose the `X-CAD-Cache` header.
+- `export-cad-svg`: `{ frontImageUrl?, backImageUrl?, imageUrl?, combinedImageUrl?,
+  view: "front" | "back" | "combined", outputStyle?, jobId? }`.
+  The URL for the requested `view` is required. Send `Authorization: Bearer <token>`:
+  the route is Designer-only. The response body is the raw SVG (`image/svg+xml`), not
+  JSON, so read it with `response.text()` or `response.blob()`. Read the filename from
+  `Content-Disposition`; CORS exposes it and `X-CAD-Cache` to the browser.
+  `frontImageUrl`/`backImageUrl` accept the proxy URL, the upstream `/outputs/...` path,
+  or an absolute URL on this API host.
 
 ## Media URLs
 

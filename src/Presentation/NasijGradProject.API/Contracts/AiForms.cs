@@ -21,8 +21,22 @@ public sealed class ImageToSketchForm
     public IFormFile? DetailImageSnake { get; set; }
 
     public string? Notes { get; set; }
+    public string? Prompt { get; set; }
 
-    // Accepted for contract stability, but the handler pins this to false for now.
+    public string? OutputStyle { get; set; }
+
+    [FromForm(Name = "output_style")]
+    public string? OutputStyleSnake { get; set; }
+
+    public string? Style { get; set; }
+    public string? Mode { get; set; }
+
+    public string? AspectRatio { get; set; }
+
+    [FromForm(Name = "aspect_ratio")]
+    public string? AspectRatioSnake { get; set; }
+
+    // Accepted for contract stability, but the handler forces this to false.
     public bool? RemoveBackground { get; set; }
 
     [FromForm(Name = "remove_background")]
@@ -33,6 +47,19 @@ public sealed class ImageToSketchForm
     public IFormFile? ResolveDetailImage() => DetailImage ?? DetailImageSnake;
 
     public bool ResolveRemoveBackground() => RemoveBackground ?? RemoveBackgroundSnake ?? false;
+
+    public string? ResolvePrompt() => Prompt;
+
+    public string? ResolveOutputStyle() => Resolve(OutputStyle, OutputStyleSnake);
+
+    public string? ResolveStyle() => Style;
+
+    public string? ResolveMode() => Mode;
+
+    public string? ResolveAspectRatio() => Resolve(AspectRatio, AspectRatioSnake);
+
+    private static string? Resolve(params string?[] values) =>
+        values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
 }
 
 public sealed class SketchToSketchForm
@@ -52,6 +79,8 @@ public sealed class SketchToSketchForm
 
     [FromForm(Name = "edit_prompt")]
     public string? EditPrompt { get; set; }
+
+    public string? Prompt { get; set; }
 
     public IFormFile? File { get; set; }
 
@@ -77,6 +106,8 @@ public sealed class SketchToSketchForm
 
     [FromForm(Name = "ref_image")]
     public IFormFile? RefImageSnake { get; set; }
+
+    public IFormFile? Overlay { get; set; }
 
     public string? SourceFrontUrl { get; set; }
 
@@ -113,10 +144,16 @@ public sealed class SketchToSketchForm
     [FromForm(Name = "auto_render")]
     public bool? AutoRenderSnake { get; set; }
 
+    public string? Views { get; set; }
+
     public string ResolveSpec() => First(
         Spec, SpecJson, SpecJsonSnake, GarmentSpec, GarmentSpecSnake);
 
-    public string? ResolveInstruction() => FirstNullable(Instruction, EditPrompt);
+    public string? ResolveInstruction() => FirstNullable(Instruction, EditPrompt, Prompt);
+
+    public string? ResolveViews() => FirstNullable(Views);
+
+    public IFormFile? ResolveOverlay() => Overlay;
 
     public IFormFile? ResolveFrontFile() => File ?? FrontFile;
 

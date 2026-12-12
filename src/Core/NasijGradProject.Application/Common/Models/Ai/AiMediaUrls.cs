@@ -38,9 +38,18 @@ public static class AiMediaUrls
         if (value.StartsWith(UpstreamPrefix, StringComparison.OrdinalIgnoreCase))
             return value;
 
-        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-            uri.AbsolutePath.StartsWith(UpstreamPrefix, StringComparison.OrdinalIgnoreCase))
-            return uri.PathAndQuery;
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri))
+        {
+            var path = uri.AbsolutePath;
+
+            // An absolute URL on this API host, for example
+            // https://nasij.runasp.net/api/v1/ai/media/outputs/front.png.
+            if (path.StartsWith(ProxyPathPrefix + "/", StringComparison.OrdinalIgnoreCase))
+                path = path[ProxyPathPrefix.Length..];
+
+            if (path.StartsWith(UpstreamPrefix, StringComparison.OrdinalIgnoreCase))
+                return path + uri.Query;
+        }
 
         return value;
     }

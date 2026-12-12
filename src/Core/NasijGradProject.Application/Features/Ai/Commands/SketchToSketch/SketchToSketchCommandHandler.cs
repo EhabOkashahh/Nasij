@@ -31,7 +31,9 @@ public sealed class SketchToSketchCommandHandler(INasijAiClient client)
                 request.RefImage,
                 request.SourceFrontUrl,
                 request.SourceBackUrl,
-                request.AutoRender),
+                request.AutoRender,
+                request.Views,
+                request.Overlay),
             cancellationToken);
     }
 }

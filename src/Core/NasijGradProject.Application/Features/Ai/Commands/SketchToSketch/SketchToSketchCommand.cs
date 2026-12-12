@@ -14,4 +14,6 @@ public sealed record SketchToSketchCommand(
     AiFile? RefImage,
     string? SourceFrontUrl,
     string? SourceBackUrl,
-    bool AutoRender) : IRequest<JsonObject>;
+    bool AutoRender,
+    string? Views,
+    AiFile? Overlay) : IRequest<JsonObject>;
