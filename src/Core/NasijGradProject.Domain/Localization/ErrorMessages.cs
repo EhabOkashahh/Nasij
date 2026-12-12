@@ -48,6 +48,14 @@ public static class ErrorMessages
             "This email address is already registered. Try signing in instead.",
             "┘çÏ░Ïº Ïº┘äÏ¿Ï▒┘èÏ» Ïº┘äÏÑ┘ä┘âÏ¬Ï▒┘ê┘å┘è ┘àÏ│Ï¼┘æ┘ä Ï¿Ïº┘ä┘üÏ╣┘ä. Ï¡Ïº┘ê┘ä Ï¬Ï│Ï¼┘è┘ä Ïº┘äÏ»Ï«┘ê┘ä Ï¿Ï»┘ä┘ïÏº ┘à┘å Ï░┘ä┘â."),
 
+        [ErrorCodes.EmailNotFound] = (
+            "No account is registered with this email address.",
+            "لا يوجد حساب مسجّل بهذا البريد الإلكتروني."),
+
+        [ErrorCodes.EmailRegistered] = (
+            "This email address is registered. Sign in or reset your password to continue.",
+            "هذا البريد الإلكتروني مسجّل. سجّل الدخول أو استعد كلمة المرور للمتابعة."),
+
         [ErrorCodes.PhoneTaken] = (
             "This phone number is already registered to another account.",
             "Ï▒┘é┘à Ïº┘ä┘çÏºÏ¬┘ü ┘çÏ░Ïº ┘àÏ│Ï¼┘æ┘ä Ï¿Ïº┘ä┘üÏ╣┘ä ┘ü┘è Ï¡Ï│ÏºÏ¿ ÏóÏ«Ï▒."),

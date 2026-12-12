@@ -13,6 +13,8 @@ public static class ErrorCodes
     public const string InvalidValue = "invalid_value";
     public const string TooManyRequests = "too_many_requests";
     public const string EmailTaken = "email_taken";
+    public const string EmailNotFound = "email_not_found";
+    public const string EmailRegistered = "email_registered";
     public const string PhoneTaken = "phone_taken";
     public const string AccountInactive = "account_inactive";
     public const string RoleNotSeeded = "role_not_seeded";
