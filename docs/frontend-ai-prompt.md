@@ -8,7 +8,7 @@ management working exactly as they do now.
 ## Hard rules
 
 - Remove every direct call to the FastAPI host from the frontend. Search for
-  `onrender.com`, `/api/tool1/`, `/api/tool2/`, `/api/spec/`, `/api/render`,
+  `onrender.com`, `/api/tool1/`, `/api/tool2/`, `/api/tool3/`, `/api/spec/`, `/api/render`,
   `/api/fabric/`, `/api/export-cad-svg`, `/api/size-chart`, `/api/fabric-presets`,
   and `/outputs/` and migrate each one.
 - Keep the existing login/auth flow. Send `Authorization: Bearer <token>` on every
@@ -42,6 +42,7 @@ management working exactly as they do now.
 | `POST /api/tool2/editorial-flat` | `POST /api/v1/ai/editorial-flat` | Designer |
 | `POST /api/tool2/upload-artwork` | `POST /api/v1/ai/upload-artwork` | Designer |
 | `POST /api/tool2/update-artwork-position` | `POST /api/v1/ai/update-artwork-position` | Designer |
+| `POST /api/tool3/generate-pattern` | `POST /api/v1/ai/generate-pattern` | Designer |
 | `GET /api/size-chart` | `GET /api/v1/ai/size-chart` | Designer |
 | `GET /api/fabric-presets` | `GET /api/v1/ai/fabric-presets` | Designer |
 | `GET /outputs/{file}` | `GET /api/v1/ai/media/outputs/{file}` | **Public** |

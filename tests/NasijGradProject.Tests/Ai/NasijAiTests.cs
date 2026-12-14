@@ -11,6 +11,7 @@ using NasijGradProject.API.Contracts;
 using NasijGradProject.API.Controllers;
 using NasijGradProject.Application.Common.Models.Ai;
 using NasijGradProject.Application.Features.Ai.Commands.ExportCadSvg;
+using NasijGradProject.Application.Features.Ai.Commands.GeneratePattern;
 using NasijGradProject.Application.Features.Ai.Commands.GenerateTechPack;
 using NasijGradProject.Application.Features.Ai.Commands.ImageToSketch;
 using NasijGradProject.Application.Features.Ai.Commands.RecalculateSize;
@@ -419,6 +420,104 @@ public class NasijAiTests
             .And.Contain("\"view\":\"combined\"")
             .And.Contain("output_style")
             .And.Contain("line_art");
+    }
+
+    [Fact]
+    public async Task GeneratePattern_SendsTool3Envelope_ToCanonicalPath()
+    {
+        string? body = null;
+        string? path = null;
+        var client = CreateClient(async request =>
+        {
+            path = request.RequestUri!.AbsolutePath;
+            body = await request.Content!.ReadAsStringAsync();
+            return Json("""{"status":"ok","svg_url":"/outputs/pattern.svg","dxf_url":"/outputs/pattern.dxf"}""");
+        });
+
+        var result = await client.GeneratePatternAsync(
+            new GeneratePatternInput(
+                new GarmentSpec { GarmentType = "shirt", GlobalSize = "M" },
+                "/api/v1/ai/media/outputs/front.png",
+                "/outputs/back.png",
+                new[] { "S", "M", "L" },
+                "M",
+                1,
+                2.5,
+                150,
+                true,
+                "Oxford shirt"),
+            CancellationToken.None);
+
+        path.Should().Be("/api/tool3/generate-pattern");
+        body.Should().Contain("\"spec\"")
+            .And.Contain("\"garment_type\"")
+            .And.Contain("\"front_image_url\"")
+            .And.Contain("/outputs/front.png")
+            .And.Contain("/outputs/back.png")
+            .And.Contain("\"sizes\":[\"S\",\"M\",\"L\"]")
+            .And.Contain("\"base_size\":\"M\"")
+            .And.Contain("\"seam_allowance_cm\":1")
+            .And.Contain("\"hem_allowance_cm\":2.5")
+            .And.Contain("\"fabric_width_cm\":150")
+            .And.Contain("\"use_ai\":true")
+            .And.Contain("\"style_name\":\"Oxford shirt\"");
+
+        result["svgUrl"]!.GetValue<string>().Should().Be("/api/v1/ai/media/outputs/pattern.svg");
+        result["dxfUrl"]!.GetValue<string>().Should().Be("/api/v1/ai/media/outputs/pattern.dxf");
+    }
+
+    [Fact]
+    public async Task GeneratePattern_OmitsOptionalFields_WhenNotSupplied()
+    {
+        string? body = null;
+        var client = CreateClient(async request =>
+        {
+            body = await request.Content!.ReadAsStringAsync();
+            return Json("""{"status":"ok"}""");
+        });
+
+        await client.GeneratePatternAsync(
+            new GeneratePatternInput(null, null, null, Array.Empty<string>(), "M", 1, 2.5, 150, false, null),
+            CancellationToken.None);
+
+        body.Should().NotContain("\"spec\"")
+            .And.NotContain("\"sizes\"")
+            .And.NotContain("style_name")
+            .And.Contain("\"use_ai\":false");
+    }
+
+    [Fact]
+    public void GeneratePatternValidator_ChecksSizeAndAllowanceBounds()
+    {
+        var validator = new GeneratePatternCommandValidator();
+
+        validator.Validate(new GeneratePatternCommand(
+                null, null, null, Array.Empty<string>(), "M", 1, 2.5, 150, true, null))
+            .IsValid.Should().BeTrue();
+
+        validator.Validate(new GeneratePatternCommand(
+                null, null, null, Array.Empty<string>(), "  ", 1, 2.5, 150, true, null))
+            .IsValid.Should().BeFalse();
+
+        validator.Validate(new GeneratePatternCommand(
+                null, null, null, Array.Empty<string>(), "M", 1, 2.5, 0, true, null))
+            .IsValid.Should().BeFalse();
+
+        validator.Validate(new GeneratePatternCommand(
+                null, null, null, new[] { "M", " " }, "M", 1, 2.5, 150, true, null))
+            .IsValid.Should().BeFalse();
+    }
+
+    [Fact]
+    public void StringList_AcceptsArrayOrCommaSeparatedText()
+    {
+        var array = JsonNode.Parse("""{"sizes":["S","M"," L "]}""")!.AsObject();
+        AiJsonBody.StringList(array, "sizes").Should().Equal("S", "M", "L");
+
+        var text = JsonNode.Parse("""{"sizes":"S, M ,L"}""")!.AsObject();
+        AiJsonBody.StringList(text, "sizes").Should().Equal("S", "M", "L");
+
+        AiJsonBody.StringList(new JsonObject(), "sizes").Should().BeEmpty();
     }
 
     [Fact]

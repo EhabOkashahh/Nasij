@@ -83,6 +83,22 @@ public sealed record UploadArtworkInput(
     int? ColorCount,
     bool? RemoveBg);
 
+/// <summary>
+/// Tool 03 input. The spec is optional; the pattern options have the same defaults
+/// the upstream docs use (M, 1 cm seams, 2.5 cm hem, 150 cm fabric, AI on).
+/// </summary>
+public sealed record GeneratePatternInput(
+    GarmentSpec? Spec,
+    string? FrontImageUrl,
+    string? BackImageUrl,
+    IReadOnlyList<string> Sizes,
+    string BaseSize,
+    double SeamAllowanceCm,
+    double HemAllowanceCm,
+    double FabricWidthCm,
+    bool UseAi,
+    string? StyleName);
+
 public sealed record UpdateArtworkPositionInput(
     GarmentSpec Spec,
     string ArtworkId,

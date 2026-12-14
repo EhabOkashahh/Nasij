@@ -30,6 +30,7 @@ public sealed class NasijAiClient(
     private const string FabricEstimatePath = "/api/fabric/estimate";
     private const string UploadArtworkPath = "/api/tool2/upload-artwork";
     private const string UpdateArtworkPositionPath = "/api/tool2/update-artwork-position";
+    private const string GeneratePatternPath = "/api/tool3/generate-pattern";
     private const string SizeChartPath = "/api/size-chart";
     private const string FabricPresetsPath = "/api/fabric-presets";
 
@@ -310,6 +311,50 @@ public sealed class NasijAiClient(
         using var response = await SendAsync(
             request,
             UpdateArtworkPositionPath,
+            options.GenerationTimeoutSeconds,
+            cancellationToken);
+        return await ReadJsonAsync(response, cancellationToken);
+    }
+
+    public async Task<JsonObject> GeneratePatternAsync(
+        GeneratePatternInput input,
+        CancellationToken cancellationToken)
+    {
+        var body = new JsonObject
+        {
+            ["front_image_url"] = AiMediaUrls.ToUpstream(input.FrontImageUrl),
+            ["back_image_url"] = AiMediaUrls.ToUpstream(input.BackImageUrl),
+            ["base_size"] = input.BaseSize,
+            ["seam_allowance_cm"] = input.SeamAllowanceCm,
+            ["hem_allowance_cm"] = input.HemAllowanceCm,
+            ["fabric_width_cm"] = input.FabricWidthCm,
+            ["use_ai"] = input.UseAi
+        };
+
+        if (input.Spec is not null)
+            body["spec"] = AiJson.ToAiNode(input.Spec);
+
+        if (input.Sizes.Count > 0)
+        {
+            var sizes = new JsonArray();
+            foreach (var size in input.Sizes)
+                sizes.Add(size);
+
+            body["sizes"] = sizes;
+        }
+
+        if (!string.IsNullOrWhiteSpace(input.StyleName))
+            body["style_name"] = input.StyleName;
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, GeneratePatternPath)
+        {
+            Content = JsonBody(body)
+        };
+        ApplyAuth(request);
+
+        using var response = await SendAsync(
+            request,
+            GeneratePatternPath,
             options.GenerationTimeoutSeconds,
             cancellationToken);
         return await ReadJsonAsync(response, cancellationToken);
