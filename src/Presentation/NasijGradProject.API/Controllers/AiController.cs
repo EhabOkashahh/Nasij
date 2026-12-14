@@ -10,6 +10,7 @@ using NasijGradProject.Application.Common.Models.Ai;
 using NasijGradProject.Application.Features.Ai.Commands.EditorialFlat;
 using NasijGradProject.Application.Features.Ai.Commands.EstimateFabric;
 using NasijGradProject.Application.Features.Ai.Commands.ExportCadSvg;
+using NasijGradProject.Application.Features.Ai.Commands.GeneratePattern;
 using NasijGradProject.Application.Features.Ai.Commands.GenerateTechPack;
 using NasijGradProject.Application.Features.Ai.Commands.ImageToSketch;
 using NasijGradProject.Application.Features.Ai.Commands.MashupToSketch;
@@ -181,6 +182,34 @@ public sealed class AiController(ISender sender) : ControllerBase
         var editorialFlatUrl = AiJsonBody.String(body, "editorialFlatUrl", "editorial_flat_url");
 
         var result = await sender.Send(new GenerateTechPackCommand(spec, editorialFlatUrl), ct);
+        return Ok(result);
+    }
+
+    [HttpPost("generate-pattern")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status504GatewayTimeout)]
+    public async Task<IActionResult> GeneratePattern([FromBody] JsonObject body, CancellationToken ct)
+    {
+        // The spec is optional here: Tool 03 can also work from the image URLs alone.
+        var specJson = AiJsonBody.Spec(body, "spec", "garmentSpec", "garment_spec");
+        var spec = string.IsNullOrWhiteSpace(specJson) ? null : ParseSpecOrThrow(specJson, "spec");
+
+        var result = await sender.Send(
+            new GeneratePatternCommand(
+                spec,
+                AiJsonBody.String(body, "frontImageUrl", "front_image_url"),
+                AiJsonBody.String(body, "backImageUrl", "back_image_url"),
+                AiJsonBody.StringList(body, "sizes"),
+                (AiJsonBody.String(body, "baseSize", "base_size") ?? "M").Trim(),
+                AiJsonBody.Double(body, "seamAllowanceCm", "seam_allowance_cm") ?? 1,
+                AiJsonBody.Double(body, "hemAllowanceCm", "hem_allowance_cm") ?? 2.5,
+                AiJsonBody.Double(body, "fabricWidthCm", "fabric_width_cm") ?? 150,
+                AiJsonBody.Bool(body, "useAi", "use_ai") ?? true,
+                AiJsonBody.String(body, "styleName", "style_name")),
+            ct);
+
         return Ok(result);
     }
 

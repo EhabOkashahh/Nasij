@@ -29,6 +29,8 @@ public interface INasijAiClient
 
     Task<JsonObject> UpdateArtworkPositionAsync(UpdateArtworkPositionInput input, CancellationToken cancellationToken);
 
+    Task<JsonObject> GeneratePatternAsync(GeneratePatternInput input, CancellationToken cancellationToken);
+
     Task<JsonObject> GetSizeChartAsync(CancellationToken cancellationToken);
 
     Task<JsonObject> GetFabricPresetsAsync(CancellationToken cancellationToken);

@@ -82,6 +82,41 @@ public static class AiJsonBody
         Find(body, names) as JsonObject;
 
     /// <summary>
+    /// Returns a list of strings. Accepts a JSON array or a comma-separated string;
+    /// blank items are dropped.
+    /// </summary>
+    public static IReadOnlyList<string> StringList(JsonObject body, params string[] names)
+    {
+        var values = new List<string>();
+        var node = Find(body, names);
+
+        switch (node)
+        {
+            case JsonArray array:
+                foreach (var item in array)
+                {
+                    var text = AsString(item);
+                    if (!string.IsNullOrWhiteSpace(text))
+                        values.Add(text.Trim());
+                }
+
+                break;
+            case JsonValue value when value.TryGetValue<string>(out var joined):
+                values.AddRange(joined
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(item => item.Length > 0));
+                break;
+            case not null:
+                var single = AsString(node);
+                if (!string.IsNullOrWhiteSpace(single))
+                    values.Add(single.Trim());
+                break;
+        }
+
+        return values;
+    }
+
+    /// <summary>
     /// Extracts a spec that may be a nested object, a JSON string, or the body itself.
     /// </summary>
     public static string? Spec(JsonObject body, params string[] names)

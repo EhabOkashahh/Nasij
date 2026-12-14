@@ -42,6 +42,7 @@ projects and is documented in `docs/ai-integration-phase2.md`.
 | 12 | POST | `/api/v1/ai/update-artwork-position` | JSON | `/api/tool2/update-artwork-position` |
 | 13 | GET | `/api/v1/ai/size-chart` | — | `/api/size-chart` |
 | 14 | GET | `/api/v1/ai/fabric-presets` | — | `/api/fabric-presets` |
+| 17 | POST | `/api/v1/ai/generate-pattern` | JSON | `/api/tool3/generate-pattern` |
 | 15 | GET | `/api/v1/ai/media/{path}` | — (public read, inline) | `/{path}` (only `outputs/…`) |
 | 16 | GET | `/api/v1/ai/download/{path}` | — (Designer-only, attachment) | `/{path}` (only `outputs/…`) |
 
@@ -206,6 +207,37 @@ Artwork is the only route that accepts SVG files.
 
 `xPct`/`yPct` are 0–100; optional dimensions use the same ranges as upload.
 
+### 17. `generate-pattern` (JSON)
+
+Tool 03: compiles a GarmentCode parametric sewing pattern, runs Seam-Walk QA and
+exports AAMA-DXF, SVG and A0/A4 PDFs.
+
+```json
+{
+  "spec": { },
+  "frontImageUrl": "…",
+  "backImageUrl": "…",
+  "sizes": ["S", "M", "L"],
+  "baseSize": "M",
+  "seamAllowanceCm": 1,
+  "hemAllowanceCm": 2.5,
+  "fabricWidthCm": 150,
+  "useAi": true,
+  "styleName": "Oxford shirt"
+}
+```
+
+- Aliases: `front_image_url`, `back_image_url`, `base_size`, `seam_allowance_cm`,
+  `hem_allowance_cm`, `fabric_width_cm`, `use_ai`, `style_name`.
+- `spec` is optional and may be a bare `GarmentSpec` or the whole `image-to-sketch`
+  response (the nested `.spec` is extracted). It is forwarded as snake_case.
+- `sizes` accepts a JSON array or a comma-separated string (`"S,M,L"`).
+- Defaults: `baseSize` `M`, `seamAllowanceCm` `1`, `hemAllowanceCm` `2.5`,
+  `fabricWidthCm` `150`, `useAi` `true`. Omitted `sizes`/`styleName` are not sent.
+- Image URLs are proxy media URLs; they are converted back to `/outputs/…`.
+- The response is returned as-is (camelized), with every `…Url` field rewritten
+  to the media proxy.
+
 ### 13–14. Catalog endpoints
 
 `GET /api/v1/ai/size-chart` and `GET /api/v1/ai/fabric-presets` are cheap static
@@ -312,7 +344,7 @@ Application (`src/Core/NasijGradProject.Application`):
 - `Features/Ai/Commands/` — `ImageToSketch`, `SketchToSketch`, `RecalculateSize`,
   `RenderSpec`, `GenerateTechPack`, `EstimateFabric`, `RenderBottom`,
   `MashupToSketch`, `ExportCadSvg`, `EditorialFlat`, `UploadArtwork`,
-  `UpdateArtworkPosition` (Command + Handler + Validator)
+  `UpdateArtworkPosition`, `GeneratePattern` (Command + Handler + Validator)
 - `Features/Ai/Queries/` — `GetSizeChart`, `GetFabricPresets`, `GetMedia`
 
 Infrastructure:
@@ -320,7 +352,7 @@ Infrastructure:
   camelize → rewrite media URLs (binary path for `export-cad-svg` and media).
 
 API:
-- `Controllers/AiController.cs` — 12 generation routes (`sketch-to-sketch` has a
+- `Controllers/AiController.cs` — 13 generation routes (`sketch-to-sketch` has a
   multipart and a JSON action).
 - `Controllers/AiCatalogController.cs` — size chart + fabric presets.
 - `Controllers/AiMediaController.cs` — public media read proxy (tools stay Designer-only).
