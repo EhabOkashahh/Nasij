@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace NasijGradProject.API.Contracts;
@@ -85,31 +86,34 @@ public static class AiJsonBody
     /// Returns a list of strings. Accepts a JSON array or a comma-separated string;
     /// blank items are dropped.
     /// </summary>
-    public static IReadOnlyList<string> StringList(JsonObject body, params string[] names)
+    public static IReadOnlyList<string> StringList(JsonElement? element)
     {
         var values = new List<string>();
-        var node = Find(body, names);
+        if (element is not { } node)
+            return values;
 
-        switch (node)
+        switch (node.ValueKind)
         {
-            case JsonArray array:
-                foreach (var item in array)
+            case JsonValueKind.Array:
+                foreach (var item in node.EnumerateArray())
                 {
-                    var text = AsString(item);
+                    var text = item.ValueKind == JsonValueKind.String
+                        ? item.GetString()
+                        : item.GetRawText();
                     if (!string.IsNullOrWhiteSpace(text))
                         values.Add(text.Trim());
                 }
 
                 break;
-            case JsonValue value when value.TryGetValue<string>(out var joined):
-                values.AddRange(joined
+            case JsonValueKind.String:
+                values.AddRange((node.GetString() ?? string.Empty)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Where(item => item.Length > 0));
                 break;
-            case not null:
-                var single = AsString(node);
-                if (!string.IsNullOrWhiteSpace(single))
-                    values.Add(single.Trim());
+            case JsonValueKind.Null or JsonValueKind.Undefined:
+                break;
+            default:
+                values.Add(node.GetRawText().Trim());
                 break;
         }
 
