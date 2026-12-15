@@ -21,9 +21,10 @@ namespace NasijGradProject.Tests.Journey;
 
 /// <summary>
 /// Real PostgreSQL concurrency and protection tests. They run only when JOURNEY_TEST_PG holds the connection
-/// string of a DISPOSABLE local PostgreSQL database (never a hosted one). Without it these tests return early
-/// and are reported as NOT VERIFIED in the handoff.
+/// string of a DISPOSABLE local PostgreSQL database (never a hosted one). Without it these tests are SKIPPED.
+/// When it is set but the database is unreachable, they fail loudly.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class JourneyPostgresConcurrencyTests
 {
     private const int Concurrency = 20;
@@ -40,11 +41,18 @@ public sealed class JourneyPostgresConcurrencyTests
 
     private static WriteDbContext? TryPrepare()
     {
-        var cs = ConnectionString;
-        if (string.IsNullOrWhiteSpace(cs)) return null;
+        var cs = PostgresGuard.ConnectionString();
 
         var db = NewDb(cs);
-        db.Database.Migrate();
+        try
+        {
+            db.Database.Migrate();
+        }
+        catch (Exception ex)
+        {
+            db.Dispose();
+            PostgresGuard.FailIfUnreachable(ex);
+        }
         return db;
     }
 
@@ -120,7 +128,7 @@ public sealed class JourneyPostgresConcurrencyTests
             .Handle(new ReplaceDraftCommand(customerId, draftId, ifMatch, null, body), default);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task ConcurrentSubmits_SameKey_CreateOneRequestWithIdenticalResponses()
     {
         var prepare = TryPrepare();
@@ -153,7 +161,7 @@ public sealed class JourneyPostgresConcurrencyTests
         (await check.IdempotencyRecords.CountAsync()).Should().BeGreaterThan(0);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task ConcurrentSubmits_DifferentKeys_CreateExactlyOneRequest()
     {
         var prepare = TryPrepare();
@@ -191,7 +199,7 @@ public sealed class JourneyPostgresConcurrencyTests
         (await check.JourneyRequests.CountAsync(r => r.DraftId == draftId)).Should().Be(1);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task SameKeyWithDifferentPayload_Is409()
     {
         var prepare = TryPrepare();
@@ -215,7 +223,7 @@ public sealed class JourneyPostgresConcurrencyTests
         }
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task ConcurrentPuts_SameIfMatch_HaveOneWinnerAnd412ForTheRest()
     {
         var prepare = TryPrepare();
@@ -254,7 +262,7 @@ public sealed class JourneyPostgresConcurrencyTests
         (await check.DesignDrafts.SingleAsync(d => d.Id == draftId)).Version.Should().Be(2);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task CancelVersusDesignerAccept_HasOneWinnerAndValidFinalState()
     {
         var prepare = TryPrepare();
@@ -341,7 +349,7 @@ public sealed class JourneyPostgresConcurrencyTests
             finalEvents[0].ActorRole.Should().Be(RequestActorRole.Designer);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task CancelAndAcceptLoadedTogether_StatusConcurrencyTokenRejectsTheStaleSave()
     {
         var prepare = TryPrepare();
@@ -391,7 +399,7 @@ public sealed class JourneyPostgresConcurrencyTests
         (await check.JourneyRequestEvents.CountAsync(e => e.RequestId == requestId)).Should().Be(3);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task DatabaseRejectsDeletingAttachmentReferencedByASubmittedRequest()
     {
         var prepare = TryPrepare();
@@ -446,7 +454,7 @@ public sealed class JourneyPostgresConcurrencyTests
         (await check.Attachments.AnyAsync(a => a.Id == attachmentId)).Should().BeTrue();
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task DeleteAttachmentWhileSubmitReferencesIt_LeavesNoDanglingReference()
     {
         var prepare = TryPrepare();
@@ -525,12 +533,5 @@ public sealed class JourneyPostgresConcurrencyTests
         (requestExists && !attachmentExists).Should().BeFalse();
         if (outcomes[1] == "deleted") attachmentExists.Should().BeFalse();
         if (outcomes[1] == "in-use") attachmentExists.Should().BeTrue();
-    }
-
-    [Fact]
-    public void PostgresTests_AreSkippedWithoutJOURNEY_TEST_PG()
-    {
-        // Documentation test: without JOURNEY_TEST_PG the concurrency tests above return early.
-        true.Should().BeTrue();
     }
 }

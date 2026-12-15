@@ -48,6 +48,61 @@ jobs:
           path: out/
           retention-days: 7
 
+  database:
+    name: Database tests (PostgreSQL 16)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nasij_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nasij_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore NasijGradProject.slnx
+
+      - name: Build
+        run: dotnet build NasijGradProject.slnx --configuration Release --no-restore
+
+      # Runs ONLY the Category=Database tests against a real disposable PostgreSQL 16 service.
+      # The count must EQUAL the baseline file (not >=), and no test may be skipped.
+      - name: Database tests (exact count)
+        env:
+          JOURNEY_TEST_PG: "Host=127.0.0.1;Port=5432;Database=nasij_ci;Username=postgres;Password=postgres"
+        run: |
+          set -euo pipefail
+          dotnet test tests/NasijGradProject.Tests/NasijGradProject.Tests.csproj --configuration Release --no-build \
+            --filter "Category=Database" --logger "trx;LogFileName=db.trx" --results-directory TestResults
+          node scripts/check-test-count.mjs TestResults/db.trx \
+            --baseline tests/NasijGradProject.Tests/database-test-baseline.txt --skipped 0 --failed 0
+
+      # Full suite with the database: no test may be skipped and none may fail.
+      - name: Full suite with database
+        env:
+          JOURNEY_TEST_PG: "Host=127.0.0.1;Port=5432;Database=nasij_ci;Username=postgres;Password=postgres"
+        run: |
+          set -euo pipefail
+          dotnet test tests/NasijGradProject.Tests/NasijGradProject.Tests.csproj --configuration Release --no-build \
+            --logger "trx;LogFileName=full.trx" --results-directory TestResults
+          node scripts/check-test-count.mjs TestResults/full.trx --skipped 0 --failed 0
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest
