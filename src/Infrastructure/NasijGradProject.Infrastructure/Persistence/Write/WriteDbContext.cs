@@ -28,6 +28,15 @@ public class WriteDbContext(DbContextOptions<WriteDbContext> options) : DbContex
     public DbSet<Quotation> Quotations => Set<Quotation>();
     public DbSet<QuotationMaterial> QuotationMaterials => Set<QuotationMaterial>();
     public DbSet<ManufacturingCapability> ManufacturingCapabilities => Set<ManufacturingCapability>();
+    public DbSet<DesignDraft> DesignDrafts => Set<DesignDraft>();
+    public DbSet<JourneyRequest> JourneyRequests => Set<JourneyRequest>();
+    public DbSet<JourneyRequestEvent> JourneyRequestEvents => Set<JourneyRequestEvent>();
+    public DbSet<Attachment> Attachments => Set<Attachment>();
+    public DbSet<AttachmentReference> AttachmentReferences => Set<AttachmentReference>();
+    public DbSet<MeasurementProfile> MeasurementProfiles => Set<MeasurementProfile>();
+    public DbSet<DesignCatalogOption> DesignCatalogOptions => Set<DesignCatalogOption>();
+    public DbSet<DesignerAvailability> DesignerAvailabilities => Set<DesignerAvailability>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -58,6 +67,15 @@ public class WriteDbContext(DbContextOptions<WriteDbContext> options) : DbContex
         builder.ApplyConfiguration(new QuotationConfiguration());
         builder.ApplyConfiguration(new QuotationMaterialConfiguration());
         builder.ApplyConfiguration(new ManufacturingCapabilityConfiguration());
+        builder.ApplyConfiguration(new DesignDraftConfiguration());
+        builder.ApplyConfiguration(new JourneyRequestConfiguration());
+        builder.ApplyConfiguration(new JourneyRequestEventConfiguration());
+        builder.ApplyConfiguration(new AttachmentConfiguration());
+        builder.ApplyConfiguration(new AttachmentReferenceConfiguration());
+        builder.ApplyConfiguration(new MeasurementProfileConfiguration());
+        builder.ApplyConfiguration(new DesignCatalogOptionConfiguration());
+        builder.ApplyConfiguration(new DesignerAvailabilityConfiguration());
+        builder.ApplyConfiguration(new IdempotencyRecordConfiguration());
     }
 
     public override int SaveChanges()

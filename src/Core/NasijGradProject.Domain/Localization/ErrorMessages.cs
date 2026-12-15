@@ -1,52 +1,52 @@
-﻿namespace NasijGradProject.Domain.Localization;
+namespace NasijGradProject.Domain.Localization;
 
 public static class ErrorMessages
 {
     private static readonly Dictionary<string, (string En, string Ar)> Templates = new()
     {
         [ErrorCodes.Unauthorized] = (
-            "You need to be logged in to do that. Your session may have expired ÔÇö log in again.",
-            "┘èÏ¼Ï¿ Ï¬Ï│Ï¼┘è┘ä Ïº┘äÏ»Ï«┘ê┘ä Ïú┘ê┘ä┘ïÏº. ┘éÏ» Ï¬┘â┘ê┘å Ï¼┘äÏ│Ï¬┘â ┘éÏ» Ïº┘åÏ¬┘çÏ¬ ÔÇö Ï│Ï¼┘æ┘ä Ïº┘äÏ»Ï«┘ê┘ä ┘àÏ¼Ï»Ï»┘ïÏº."),
+            "You need to be logged in to do that. Your session may have expired — log in again.",
+            "يجب تسجيل الدخول أولًا. قد تكون جلستك قد انتهت — سجّل الدخول مجددًا."),
 
         [ErrorCodes.Forbidden] = (
             "You don't have permission to do that.",
-            "┘ä┘èÏ│ ┘äÏ»┘è┘â ÏÁ┘äÏºÏ¡┘èÏ® ┘ä┘ä┘é┘èÏº┘à Ï¿Ï░┘ä┘â."),
+            "ليس لديك صلاحية للقيام بذلك."),
 
         [ErrorCodes.NotFound] = (
             "We couldn't find '{0}'. It may have been deleted.",
-            "Ï¬Ï╣Ï░┘æÏ▒ Ïº┘äÏ╣Ï½┘êÏ▒ Ï╣┘ä┘ë '{0}'. Ï▒Ï¿┘àÏº Ï¬┘à Ï¡Ï░┘ü┘ç."),
+            "تعذّر العثور على '{0}'. ربما تم حذفه."),
 
         [ErrorCodes.BadRequest] = (
             "The request was invalid.",
-            "Ïº┘äÏÀ┘äÏ¿ Ï║┘èÏ▒ ÏÁÏº┘äÏ¡."),
+            "الطلب غير صالح."),
 
         [ErrorCodes.TooManyRequests] = (
             "Too many requests. Please slow down and try again.",
-            "ÏÀ┘äÏ¿ÏºÏ¬ ┘âÏ½┘èÏ▒Ï® Ï¼Ï»┘ïÏº. ┘èÏ▒Ï¼┘ë Ïº┘äÏº┘åÏ¬Ï©ÏºÏ▒ ┘êÏº┘ä┘àÏ¡Ïº┘ê┘äÏ® ┘àÏ¼Ï»Ï»┘ïÏº."),
+            "طلبات كثيرة جدًا. يرجى الانتظار والمحاولة مجددًا."),
 
         [ErrorCodes.ServerError] = (
             "Something went wrong on our side. Please try again in a moment.",
-            "Ï¡Ï»Ï½ Ï«ÏÀÏú ┘à┘å Ï¼┘çÏ¬┘åÏº. Ï¡Ïº┘ê┘ä ┘àÏ¼Ï»Ï»┘ïÏº Ï¿Ï╣Ï» ┘é┘ä┘è┘ä."),
+            "حدث خطأ من جهتنا. حاول مجددًا بعد قليل."),
 
         [ErrorCodes.RouteNotFound] = (
             "The page you're looking for doesn't exist. Check the address and try again.",
-            "Ïº┘äÏÁ┘üÏ¡Ï® Ïº┘äÏ¬┘è Ï¬Ï¿Ï¡Ï½ Ï╣┘å┘çÏº Ï║┘èÏ▒ ┘à┘êÏ¼┘êÏ»Ï®. Ï¬Ï¡┘é┘é ┘à┘å Ïº┘äÏ╣┘å┘êÏº┘å ┘êÏ¡Ïº┘ê┘ä ┘àÏ¼Ï»Ï»┘ïÏº."),
+            "الصفحة التي تبحث عنها غير موجودة. تحقق من العنوان وحاول مجددًا."),
 
         [ErrorCodes.ValidationError] = (
             "Some fields need your attention before we can continue.",
-            "Ï¿Ï╣ÏÂ Ïº┘äÏ¡┘é┘ê┘ä Ï¬Ï¡Ï¬ÏºÏ¼ ÏÑ┘ä┘ë ┘àÏ▒ÏºÏ¼Ï╣Ï¬┘â ┘éÏ¿┘ä Ïº┘ä┘àÏ¬ÏºÏ¿Ï╣Ï®."),
+            "بعض الحقول تحتاج إلى مراجعتك قبل المتابعة."),
 
         [ErrorCodes.FieldRequired] = (
             "'{0}' is required.",
-            "Ï¡┘é┘ä '{0}' ┘àÏÀ┘ä┘êÏ¿."),
+            "حقل '{0}' مطلوب."),
 
         [ErrorCodes.InvalidValue] = (
             "'{0}' has an invalid value.",
-            "┘é┘è┘àÏ® Ï¡┘é┘ä '{0}' Ï║┘èÏ▒ ÏÁÏº┘äÏ¡Ï®."),
+            "قيمة حقل '{0}' غير صالحة."),
 
         [ErrorCodes.EmailTaken] = (
             "This email address is already registered. Try signing in instead.",
-            "┘çÏ░Ïº Ïº┘äÏ¿Ï▒┘èÏ» Ïº┘äÏÑ┘ä┘âÏ¬Ï▒┘ê┘å┘è ┘àÏ│Ï¼┘æ┘ä Ï¿Ïº┘ä┘üÏ╣┘ä. Ï¡Ïº┘ê┘ä Ï¬Ï│Ï¼┘è┘ä Ïº┘äÏ»Ï«┘ê┘ä Ï¿Ï»┘ä┘ïÏº ┘à┘å Ï░┘ä┘â."),
+            "هذا البريد الإلكتروني مسجّل بالفعل. حاول تسجيل الدخول بدلًا من ذلك."),
 
         [ErrorCodes.EmailNotFound] = (
             "No account is registered with this email address.",
@@ -58,83 +58,159 @@ public static class ErrorMessages
 
         [ErrorCodes.PhoneTaken] = (
             "This phone number is already registered to another account.",
-            "Ï▒┘é┘à Ïº┘ä┘çÏºÏ¬┘ü ┘çÏ░Ïº ┘àÏ│Ï¼┘æ┘ä Ï¿Ïº┘ä┘üÏ╣┘ä ┘ü┘è Ï¡Ï│ÏºÏ¿ ÏóÏ«Ï▒."),
+            "رقم الهاتف هذا مسجّل بالفعل في حساب آخر."),
 
         [ErrorCodes.AccountInactive] = (
             "This account is not active. Contact support for help.",
-            "┘çÏ░Ïº Ïº┘äÏ¡Ï│ÏºÏ¿ Ï║┘èÏ▒ ┘åÏ┤ÏÀ. Ï¬┘êÏºÏÁ┘ä ┘àÏ╣ Ïº┘äÏ»Ï╣┘à ┘ä┘ä┘àÏ│ÏºÏ╣Ï»Ï®."),
+            "هذا الحساب غير نشط. تواصل مع الدعم للمساعدة."),
 
         [ErrorCodes.RoleNotSeeded] = (
             "The selected role is not configured yet. Contact support.",
-            "Ïº┘äÏ»┘êÏ▒ Ïº┘ä┘àÏ¡Ï»Ï» Ï║┘èÏ▒ ┘à┘ÅÏ╣Ï»┘æ Ï¿Ï╣Ï». Ï¬┘êÏºÏÁ┘ä ┘àÏ╣ Ïº┘äÏ»Ï╣┘à."),
+            "الدور المحدد غير مُعدّ بعد. تواصل مع الدعم."),
 
         [ErrorCodes.CurrentUserNotFound] = (
             "We couldn't find your profile. Try signing in again.",
-            "Ï¬Ï╣Ï░┘æÏ▒ Ïº┘äÏ╣Ï½┘êÏ▒ Ï╣┘ä┘ë ┘à┘ä┘ü┘â Ïº┘äÏ┤Ï«ÏÁ┘è. Ï¡Ïº┘ê┘ä Ï¬Ï│Ï¼┘è┘ä Ïº┘äÏ»Ï«┘ê┘ä ┘àÏ¼Ï»Ï»┘ïÏº."),
+            "تعذّر العثور على ملفك الشخصي. حاول تسجيل الدخول مجددًا."),
 
         [ErrorCodes.InvalidCredentials] = (
             "The email or password you entered is incorrect.",
-            "Ïº┘äÏ¿Ï▒┘èÏ» Ïº┘äÏÑ┘ä┘âÏ¬Ï▒┘ê┘å┘è Ïú┘ê ┘â┘ä┘àÏ® Ïº┘ä┘àÏ▒┘êÏ▒ Ï║┘èÏ▒ ÏÁÏ¡┘èÏ¡Ï®."),
+            "البريد الإلكتروني أو كلمة المرور غير صحيحة."),
 
         [ErrorCodes.EmailNotVerified] = (
             "Your email address isn't verified yet. Check your inbox for the verification code.",
-            "┘ä┘à ┘èÏ¬┘à Ï¬Ïú┘â┘èÏ» Ï¿Ï▒┘èÏ»┘â Ïº┘äÏÑ┘ä┘âÏ¬Ï▒┘ê┘å┘è Ï¿Ï╣Ï». Ï¬Ï¡┘é┘é ┘à┘å ÏÁ┘åÏ»┘ê┘é Ïº┘ä┘êÏºÏ▒Ï» ┘ä┘äÏ¡ÏÁ┘ê┘ä Ï╣┘ä┘ë Ï▒┘àÏ▓ Ïº┘äÏ¬Ïú┘â┘èÏ»."),
+            "لم يتم تأكيد بريدك الإلكتروني بعد. تحقق من صندوق الوارد للحصول على رمز التأكيد."),
 
         [ErrorCodes.OtpInvalid] = (
             "The code you entered is incorrect.",
-            "Ïº┘äÏ▒┘àÏ▓ Ïº┘äÏ░┘è ÏúÏ»Ï«┘äÏ¬┘ç Ï║┘èÏ▒ ÏÁÏ¡┘èÏ¡."),
+            "الرمز الذي أدخلته غير صحيح."),
 
         [ErrorCodes.OtpExpired] = (
             "This code has expired. Request a new one and try again.",
-            "Ïº┘åÏ¬┘çÏ¬ ÏÁ┘äÏºÏ¡┘èÏ® ┘çÏ░Ïº Ïº┘äÏ▒┘àÏ▓. ÏºÏÀ┘äÏ¿ Ï▒┘àÏ▓┘ïÏº Ï¼Ï»┘èÏ»┘ïÏº ┘êÏ¡Ïº┘ê┘ä ┘àÏ¼Ï»Ï»┘ïÏº."),
+            "انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا وحاول مجددًا."),
 
         [ErrorCodes.ResetInvalid] = (
             "This reset request is invalid or has expired. Start again.",
-            "ÏÀ┘äÏ¿ Ïº┘äÏºÏ│Ï¬Ï╣ÏºÏ»Ï® Ï║┘èÏ▒ ÏÁÏº┘äÏ¡ Ïú┘ê Ïº┘åÏ¬┘çÏ¬ ÏÁ┘äÏºÏ¡┘èÏ¬┘ç. ÏºÏ¿Ï»Ïú ┘à┘å Ï¼Ï»┘èÏ»."),
+            "طلب الاستعادة غير صالح أو انتهت صلاحيته. ابدأ من جديد."),
 
         [ErrorCodes.OtpRequestAccepted] = (
             "If the account exists and no active code is pending, we've sent a code to that email.",
-            "ÏÑÏ░Ïº ┘âÏº┘å Ïº┘äÏ¡Ï│ÏºÏ¿ ┘à┘êÏ¼┘êÏ»┘ïÏº ┘ê┘äÏº ┘è┘êÏ¼Ï» Ï▒┘àÏ▓ Ï│ÏºÏ▒┘ì Ï¿Ïº┘ä┘üÏ╣┘äÏî ┘ü┘éÏ» ÏúÏ▒Ï│┘ä┘åÏº Ï▒┘àÏ▓┘ïÏº ÏÑ┘ä┘ë Ï░┘ä┘â Ïº┘äÏ¿Ï▒┘èÏ» Ïº┘äÏÑ┘ä┘âÏ¬Ï▒┘ê┘å┘è."),
+            "إذا كان الحساب موجودًا ولا يوجد رمز سارٍ بالفعل، فقد أرسلنا رمزًا إلى ذلك البريد الإلكتروني."),
 
         [ErrorCodes.AiServiceUnavailable] = (
             "The design service is unavailable right now. Please try again in a moment.",
-            "Ï«Ï»┘àÏ® Ïº┘äÏ¬ÏÁ┘à┘è┘à Ï║┘èÏ▒ ┘àÏ¬ÏºÏ¡Ï® Ïº┘äÏó┘å. ┘èÏ▒Ï¼┘ë Ïº┘ä┘àÏ¡Ïº┘ê┘äÏ® Ï¿Ï╣Ï» ┘é┘ä┘è┘ä."),
+            "خدمة التصميم غير متاحة الآن. يرجى المحاولة بعد قليل."),
 
         [ErrorCodes.AiTimeout] = (
             "The design service took too long to respond. Please try again.",
-            "ÏºÏ│Ï¬Ï║Ï▒┘éÏ¬ Ï«Ï»┘àÏ® Ïº┘äÏ¬ÏÁ┘à┘è┘à ┘ê┘éÏ¬┘ïÏº ÏÀ┘ê┘è┘ä┘ïÏº ┘ä┘äÏ▒Ï». ┘èÏ▒Ï¼┘ë Ïº┘ä┘àÏ¡Ïº┘ê┘äÏ® ┘àÏ¼Ï»Ï»┘ïÏº."),
+            "استغرقت خدمة التصميم وقتًا طويلًا للرد. يرجى المحاولة مجددًا."),
 
         [ErrorCodes.AiValidationFailed] = (
             "The design service could not process the request. Check the submitted values and try again.",
-            "Ï¬Ï╣Ï░┘æÏ▒Ï¬ Ï╣┘ä┘ë Ï«Ï»┘àÏ® Ïº┘äÏ¬ÏÁ┘à┘è┘à ┘àÏ╣Ïº┘äÏ¼Ï® Ïº┘äÏÀ┘äÏ¿. Ï¬Ï¡┘é┘é ┘à┘å Ïº┘ä┘é┘è┘à Ïº┘ä┘àÏ▒Ï│┘äÏ® ┘êÏ¡Ïº┘ê┘ä ┘àÏ¼Ï»Ï»┘ïÏº."),
+            "تعذّرت على خدمة التصميم معالجة الطلب. تحقق من القيم المرسلة وحاول مجددًا."),
 
         [ErrorCodes.AiUpstreamError] = (
             "The design service rejected the request.",
-            "Ï▒┘üÏÂÏ¬ Ï«Ï»┘àÏ® Ïº┘äÏ¬ÏÁ┘à┘è┘à Ïº┘äÏÀ┘äÏ¿."),
+            "رفضت خدمة التصميم الطلب."),
 
         [ErrorCodes.AiBadRequest] = (
             "The design service could not accept the request. Check the submitted values and try again.",
-            "Ï¬Ï╣Ï░┘æÏ▒ Ï╣┘ä┘ë Ï«Ï»┘àÏ® Ïº┘äÏ¬ÏÁ┘à┘è┘à ┘éÏ¿┘ê┘ä Ïº┘äÏÀ┘äÏ¿. Ï¬Ï¡┘é┘é ┘à┘å Ïº┘ä┘é┘è┘à Ïº┘ä┘àÏ▒Ï│┘äÏ® ┘êÏ¡Ïº┘ê┘ä ┘àÏ¼Ï»Ï»┘ïÏº."),
+            "تعذّر على خدمة التصميم قبول الطلب. تحقق من القيم المرسلة وحاول مجددًا."),
 
         [ErrorCodes.AiNotFound] = (
             "The requested design asset could not be found.",
-            "Ï¬Ï╣Ï░┘æÏ▒ Ïº┘äÏ╣Ï½┘êÏ▒ Ï╣┘ä┘ë Ï╣┘åÏÁÏ▒ Ïº┘äÏ¬ÏÁ┘à┘è┘à Ïº┘ä┘àÏÀ┘ä┘êÏ¿."),
+            "تعذّر العثور على عنصر التصميم المطلوب."),
 
         [ErrorCodes.DesignNotFound] = (
             "We couldn't find that design. It may have been deleted.",
-            "Ï¬Ï╣Ï░┘æÏ▒ Ïº┘äÏ╣Ï½┘êÏ▒ Ï╣┘ä┘ë ┘çÏ░Ïº Ïº┘äÏ¬ÏÁ┘à┘è┘à. Ï▒Ï¿┘àÏº Ï¬┘à Ï¡Ï░┘ü┘ç."),
+            "تعذّر العثور على هذا التصميم. ربما تم حذفه."),
 
         [ErrorCodes.DesignRevisionNotFound] = (
             "We couldn't find that design revision.",
-            "Ï¬Ï╣Ï░┘æÏ▒ Ïº┘äÏ╣Ï½┘êÏ▒ Ï╣┘ä┘ë ┘åÏ│Ï«Ï® Ïº┘äÏ¬ÏÁ┘à┘è┘à ┘çÏ░┘ç."),
+            "تعذّر العثور على نسخة التصميم هذه."),
 
         [ErrorCodes.DesignArchived] = (
             "This design is archived. Restore it before making changes.",
-            "┘çÏ░Ïº Ïº┘äÏ¬ÏÁ┘à┘è┘à ┘àÏñÏ▒Ï┤┘ü. ÏºÏ│Ï¬Ï╣Ï»┘ç ┘éÏ¿┘ä ÏÑÏ¼Ï▒ÏºÏí Ïú┘è Ï¬Ï╣Ï»┘è┘äÏºÏ¬."),
+            "هذا التصميم مؤرشف. استعده قبل إجراء أي تعديلات."),
 
         [ErrorCodes.DesignRevisionNumberConflict] = (
             "A newer revision was added at the same time. Reload the design and try again.",
-            "Ïú┘ÅÏÂ┘è┘üÏ¬ ┘åÏ│Ï«Ï® ÏúÏ¡Ï»Ï½ ┘ü┘è Ïº┘ä┘ê┘éÏ¬ ┘å┘üÏ│┘ç. ÏúÏ╣Ï» Ï¬Ï¡┘à┘è┘ä Ïº┘äÏ¬ÏÁ┘à┘è┘à ┘êÏ¡Ïº┘ê┘ä ┘àÏ¼Ï»Ï»┘ïÏº."),
+            "أُضيفت نسخة أحدث في الوقت نفسه. أعد تحميل التصميم وحاول مجددًا."),
+
+        [ErrorCodes.DesignerNotFound] = (
+            "We couldn't find that designer.",
+            "تعذّر العثور على هذا المصمم."),
+
+        [ErrorCodes.MeasurementProfileNotFound] = (
+            "You have not saved your measurements yet.",
+            "لم تحفظ مقاساتك بعد."),
+
+        [ErrorCodes.AttachmentNotFound] = (
+            "We couldn't find that file.",
+            "تعذّر العثور على هذا الملف."),
+
+        [ErrorCodes.AttachmentInUse] = (
+            "This file is used in a draft or a submitted request and cannot be deleted.",
+            "هذا الملف مستخدم في مسودة أو طلب مُرسل ولا يمكن حذفه."),
+
+        [ErrorCodes.AttachmentTooLarge] = (
+            "The file is larger than the allowed size.",
+            "حجم الملف أكبر من المسموح."),
+
+        [ErrorCodes.AttachmentTypeNotAllowed] = (
+            "This file type is not allowed here.",
+            "نوع هذا الملف غير مسموح هنا."),
+
+        [ErrorCodes.StorageNotConfigured] = (
+            "File storage is not configured on this server.",
+            "تخزين الملفات غير مُعدّ على هذا الخادم."),
+
+        [ErrorCodes.DraftNotFound] = (
+            "We couldn't find that draft.",
+            "تعذّر العثور على هذه المسودة."),
+
+        [ErrorCodes.DraftSubmitted] = (
+            "This draft was already submitted and cannot be changed.",
+            "تم إرسال هذه المسودة بالفعل ولا يمكن تعديلها."),
+
+        [ErrorCodes.DraftAlreadySubmitted] = (
+            "This draft was already submitted.",
+            "تم إرسال هذه المسودة بالفعل."),
+
+        [ErrorCodes.PreconditionRequired] = (
+            "The If-Match header is required.",
+            "ترويسة If-Match مطلوبة."),
+
+        [ErrorCodes.PreconditionFailed] = (
+            "This draft changed since you loaded it. Reload it and try again.",
+            "تغيّرت هذه المسودة منذ فتحها. أعد تحميلها وحاول مجددًا."),
+
+        [ErrorCodes.IdempotencyKeyReused] = (
+            "This Idempotency-Key was already used with a different request.",
+            "تم استخدام مفتاح Idempotency-Key هذا مسبقًا مع طلب مختلف."),
+
+        [ErrorCodes.IdempotencyKeyRequired] = (
+            "The Idempotency-Key header is required.",
+            "ترويسة Idempotency-Key مطلوبة."),
+
+        [ErrorCodes.RequestNotFound] = (
+            "We couldn't find that request.",
+            "تعذّر العثور على هذا الطلب."),
+
+        [ErrorCodes.InvalidStatusTransition] = (
+            "This change is not allowed in the current status.",
+            "هذا التغيير غير مسموح في الحالة الحالية."),
+
+        [ErrorCodes.ShirtSizingRequiresApproval] = (
+            "Guided measurements for shirts are not available yet.",
+            "المقاسات الموجّهة للقمصان غير متاحة بعد."),
+
+        [ErrorCodes.DesignOptionUnavailable] = (
+            "One of the selected options is not available for this designer.",
+            "أحد الخيارات المحددة غير متاح لهذا المصمم."),
+
+        [ErrorCodes.JourneyValidationFailed] = (
+            "Some fields need your attention before we can continue.",
+            "بعض الحقول تحتاج إلى مراجعتك قبل المتابعة."),
     };
 
     public static string Get(string code, string locale, params object?[] args)
@@ -146,13 +222,6 @@ public static class ErrorMessages
         return args.Length == 0 ? text : string.Format(text, args);
     }
 
-    public static string ResolveLocale(string? locale)
-    {
-        if (string.IsNullOrWhiteSpace(locale))
-            return "en";
-
-        var primary = locale.Split(',', 2)[0].Trim().Split('-', 2)[0].Trim();
-        return string.Equals(primary, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-    }
+    public static string ResolveLocale(string? locale) =>
+        string.Equals(locale?.Trim(), "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
 }
-

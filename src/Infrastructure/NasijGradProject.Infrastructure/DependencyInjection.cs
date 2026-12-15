@@ -16,6 +16,7 @@ using NasijGradProject.Infrastructure.Persistence.Repositories;
 using NasijGradProject.Infrastructure.Persistence.Write;
 using NasijGradProject.Infrastructure.Security;
 using NasijGradProject.Infrastructure.Services;
+using NasijGradProject.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -112,6 +113,30 @@ public static class DependencyInjection
         services.AddScoped<IEmailSender, SmtpEmailService>();
         services.AddDistributedMemoryCache();
         services.AddHostedService<DatabaseInitializer>();
+
+        // Journey attachments: local disk root, signed URL key and limits all come from configuration.
+        var attachmentOptions = new AttachmentStorageOptions
+        {
+            Root = Environment.GetEnvironmentVariable("ATTACHMENTS_ROOT") ?? configuration["Attachments:Root"],
+            UrlSigningKey = Environment.GetEnvironmentVariable("ATTACHMENTS_URL_SIGNING_KEY")
+                ?? configuration["Attachments:UrlSigningKey"]
+                ?? Environment.GetEnvironmentVariable("JWT_SECRET_KEY"),
+            UrlTtlSeconds = ParseInt(
+                Environment.GetEnvironmentVariable("ATTACHMENTS_URL_TTL_SECONDS")
+                ?? configuration["Attachments:UrlTtlSeconds"], 300),
+            MaxImageBytes = ParseInt(
+                Environment.GetEnvironmentVariable("ATTACHMENTS_MAX_IMAGE_BYTES")
+                ?? configuration["Attachments:MaxImageBytes"], 5 * 1024 * 1024),
+            MaxAudioBytes = ParseInt(
+                Environment.GetEnvironmentVariable("ATTACHMENTS_MAX_AUDIO_BYTES")
+                ?? configuration["Attachments:MaxAudioBytes"], 10 * 1024 * 1024),
+            AudioConsentText = Environment.GetEnvironmentVariable("ATTACHMENTS_AUDIO_CONSENT_TEXT")
+                ?? configuration["Attachments:AudioConsentText"]
+                ?? "I agree that my voice recording is used to understand my design idea."
+        };
+        services.AddSingleton(attachmentOptions);
+        services.AddSingleton<IAttachmentStorage, LocalAttachmentStorage>();
+        services.AddSingleton<IAttachmentUrlSigner, AttachmentUrlSigner>();
 
         return services;
     }

@@ -190,24 +190,26 @@ public sealed class AiController(ISender sender) : ControllerBase
     [ProducesResponseType(typeof(ValidationErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status502BadGateway)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status504GatewayTimeout)]
-    public async Task<IActionResult> GeneratePattern([FromBody] JsonObject body, CancellationToken ct)
+    public async Task<IActionResult> GeneratePattern(
+        [FromBody] GeneratePatternRequest request,
+        CancellationToken ct)
     {
         // The spec is optional here: Tool 03 can also work from the image URLs alone.
-        var specJson = AiJsonBody.Spec(body, "spec", "garmentSpec", "garment_spec");
+        var specJson = request.ResolveSpec();
         var spec = string.IsNullOrWhiteSpace(specJson) ? null : ParseSpecOrThrow(specJson, "spec");
 
         var result = await sender.Send(
             new GeneratePatternCommand(
                 spec,
-                AiJsonBody.String(body, "frontImageUrl", "front_image_url"),
-                AiJsonBody.String(body, "backImageUrl", "back_image_url"),
-                AiJsonBody.StringList(body, "sizes"),
-                (AiJsonBody.String(body, "baseSize", "base_size") ?? "M").Trim(),
-                AiJsonBody.Double(body, "seamAllowanceCm", "seam_allowance_cm") ?? 1,
-                AiJsonBody.Double(body, "hemAllowanceCm", "hem_allowance_cm") ?? 2.5,
-                AiJsonBody.Double(body, "fabricWidthCm", "fabric_width_cm") ?? 150,
-                AiJsonBody.Bool(body, "useAi", "use_ai") ?? true,
-                AiJsonBody.String(body, "styleName", "style_name")),
+                request.ResolveFrontImageUrl(),
+                request.ResolveBackImageUrl(),
+                request.ResolveSizes(),
+                request.ResolveBaseSize(),
+                request.ResolveSeamAllowanceCm(),
+                request.ResolveHemAllowanceCm(),
+                request.ResolveFabricWidthCm(),
+                request.ResolveUseAi(),
+                request.ResolveStyleName()),
             ct);
 
         return Ok(result);

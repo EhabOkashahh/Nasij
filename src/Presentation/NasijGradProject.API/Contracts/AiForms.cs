@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using NasijGradProject.Application.Common.Models.Ai;
 
@@ -260,4 +262,100 @@ public sealed class RecalculateSizeApiRequest
     public GarmentSpec Spec { get; set; } = null!;
     public string GlobalSize { get; set; } = string.Empty;
     public string? SizeSystem { get; set; }
+}
+
+/// <summary>
+/// Tool 03 JSON body. It mirrors the documented camelCase names, accepts the
+/// upstream snake_case aliases, and falls back to the documented defaults.
+/// </summary>
+public sealed class GeneratePatternRequest
+{
+    /// <summary>Optional garment spec: a bare GarmentSpec or a whole image-to-sketch response.</summary>
+    public JsonElement? Spec { get; set; }
+
+    public JsonElement? GarmentSpec { get; set; }
+
+    [JsonPropertyName("garment_spec")]
+    public JsonElement? GarmentSpecSnake { get; set; }
+
+    public string? FrontImageUrl { get; set; }
+
+    [JsonPropertyName("front_image_url")]
+    public string? FrontImageUrlSnake { get; set; }
+
+    public string? BackImageUrl { get; set; }
+
+    [JsonPropertyName("back_image_url")]
+    public string? BackImageUrlSnake { get; set; }
+
+    /// <summary>Size labels: a JSON array (["S","M","L"]) or a comma-separated string ("S,M,L").</summary>
+    public JsonElement? Sizes { get; set; }
+
+    public string? BaseSize { get; set; }
+
+    [JsonPropertyName("base_size")]
+    public string? BaseSizeSnake { get; set; }
+
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public double? SeamAllowanceCm { get; set; }
+
+    [JsonPropertyName("seam_allowance_cm")]
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public double? SeamAllowanceCmSnake { get; set; }
+
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public double? HemAllowanceCm { get; set; }
+
+    [JsonPropertyName("hem_allowance_cm")]
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public double? HemAllowanceCmSnake { get; set; }
+
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public double? FabricWidthCm { get; set; }
+
+    [JsonPropertyName("fabric_width_cm")]
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public double? FabricWidthCmSnake { get; set; }
+
+    public bool? UseAi { get; set; }
+
+    [JsonPropertyName("use_ai")]
+    public bool? UseAiSnake { get; set; }
+
+    public string? StyleName { get; set; }
+
+    [JsonPropertyName("style_name")]
+    public string? StyleNameSnake { get; set; }
+
+    public string? ResolveSpec() =>
+        FirstNullable(Raw(Spec), Raw(GarmentSpec), Raw(GarmentSpecSnake));
+
+    public string? ResolveFrontImageUrl() => FirstNullable(FrontImageUrl, FrontImageUrlSnake);
+
+    public string? ResolveBackImageUrl() => FirstNullable(BackImageUrl, BackImageUrlSnake);
+
+    public IReadOnlyList<string> ResolveSizes() => AiJsonBody.StringList(Sizes);
+
+    public string ResolveBaseSize() =>
+        FirstNullable(BaseSize, BaseSizeSnake)?.Trim() ?? "M";
+
+    public double ResolveSeamAllowanceCm() => SeamAllowanceCm ?? SeamAllowanceCmSnake ?? 1;
+
+    public double ResolveHemAllowanceCm() => HemAllowanceCm ?? HemAllowanceCmSnake ?? 2.5;
+
+    public double ResolveFabricWidthCm() => FabricWidthCm ?? FabricWidthCmSnake ?? 150;
+
+    public bool ResolveUseAi() => UseAi ?? UseAiSnake ?? true;
+
+    public string? ResolveStyleName() => FirstNullable(StyleName, StyleNameSnake);
+
+    private static string? Raw(JsonElement? element) => element?.ValueKind switch
+    {
+        null or JsonValueKind.Null or JsonValueKind.Undefined => null,
+        JsonValueKind.String => element.Value.GetString(),
+        _ => element.Value.GetRawText()
+    };
+
+    private static string? FirstNullable(params string?[] values) =>
+        values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
 }

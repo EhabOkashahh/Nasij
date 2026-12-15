@@ -511,13 +511,61 @@ public class NasijAiTests
     [Fact]
     public void StringList_AcceptsArrayOrCommaSeparatedText()
     {
-        var array = JsonNode.Parse("""{"sizes":["S","M"," L "]}""")!.AsObject();
-        AiJsonBody.StringList(array, "sizes").Should().Equal("S", "M", "L");
+        AiJsonBody.StringList(JsonSerializer.SerializeToElement(new[] { "S", "M", " L " }))
+            .Should().Equal("S", "M", "L");
 
-        var text = JsonNode.Parse("""{"sizes":"S, M ,L"}""")!.AsObject();
-        AiJsonBody.StringList(text, "sizes").Should().Equal("S", "M", "L");
+        AiJsonBody.StringList(JsonSerializer.SerializeToElement("S, M ,L"))
+            .Should().Equal("S", "M", "L");
 
-        AiJsonBody.StringList(new JsonObject(), "sizes").Should().BeEmpty();
+        AiJsonBody.StringList(null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GeneratePatternRequest_AcceptsSnakeCaseAliases_AndDocumentedDefaults()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        var snake = JsonSerializer.Deserialize<GeneratePatternRequest>("""
+            {
+              "spec": { "garment_type": "shirt" },
+              "front_image_url": "/outputs/front.png",
+              "back_image_url": "/outputs/back.png",
+              "sizes": ["S", "M"],
+              "base_size": "L",
+              "seam_allowance_cm": "1.5",
+              "hem_allowance_cm": 3,
+              "fabric_width_cm": 140,
+              "use_ai": false,
+              "style_name": "Oxford shirt"
+            }
+            """, options)!;
+
+        snake.ResolveSpec().Should().Contain("garment_type");
+        snake.ResolveFrontImageUrl().Should().Be("/outputs/front.png");
+        snake.ResolveBackImageUrl().Should().Be("/outputs/back.png");
+        snake.ResolveSizes().Should().Equal("S", "M");
+        snake.ResolveBaseSize().Should().Be("L");
+        snake.ResolveSeamAllowanceCm().Should().Be(1.5);
+        snake.ResolveHemAllowanceCm().Should().Be(3);
+        snake.ResolveFabricWidthCm().Should().Be(140);
+        snake.ResolveUseAi().Should().BeFalse();
+        snake.ResolveStyleName().Should().Be("Oxford shirt");
+
+        var camel = JsonSerializer.Deserialize<GeneratePatternRequest>("""
+            { "frontImageUrl": "/outputs/front.png", "sizes": "S,M", "baseSize": "M" }
+            """, options)!;
+
+        camel.ResolveFrontImageUrl().Should().Be("/outputs/front.png");
+        camel.ResolveSizes().Should().Equal("S", "M");
+
+        var empty = JsonSerializer.Deserialize<GeneratePatternRequest>("{}", options)!;
+        empty.ResolveSpec().Should().BeNull();
+        empty.ResolveSizes().Should().BeEmpty();
+        empty.ResolveBaseSize().Should().Be("M");
+        empty.ResolveSeamAllowanceCm().Should().Be(1);
+        empty.ResolveHemAllowanceCm().Should().Be(2.5);
+        empty.ResolveFabricWidthCm().Should().Be(150);
+        empty.ResolveUseAi().Should().BeTrue();
     }
 
     [Fact]

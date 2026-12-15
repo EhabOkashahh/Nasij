@@ -237,6 +237,8 @@ exports AAMA-DXF, SVG and A0/A4 PDFs.
 - Image URLs are proxy media URLs; they are converted back to `/outputs/…`.
 - The response is returned as-is (camelized), with every `…Url` field rewritten
   to the media proxy.
+- The body is a typed contract (`GeneratePatternRequest`), so the OpenAPI document
+  lists every field and its alias. Numeric fields also accept a numeric string.
 
 ### 13–14. Catalog endpoints
 

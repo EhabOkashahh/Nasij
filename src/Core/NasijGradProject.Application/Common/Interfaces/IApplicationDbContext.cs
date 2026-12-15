@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using NasijGradProject.Domain.Entities;
 
 namespace NasijGradProject.Application.Common.Interfaces;
@@ -26,6 +27,17 @@ public interface IApplicationDbContext
     DbSet<Quotation> Quotations { get; }
     DbSet<QuotationMaterial> QuotationMaterials { get; }
     DbSet<ManufacturingCapability> ManufacturingCapabilities { get; }
+    DbSet<DesignDraft> DesignDrafts { get; }
+    DbSet<JourneyRequest> JourneyRequests { get; }
+    DbSet<JourneyRequestEvent> JourneyRequestEvents { get; }
+    DbSet<Attachment> Attachments { get; }
+    DbSet<AttachmentReference> AttachmentReferences { get; }
+    DbSet<MeasurementProfile> MeasurementProfiles { get; }
+    DbSet<DesignCatalogOption> DesignCatalogOptions { get; }
+    DbSet<DesignerAvailability> DesignerAvailabilities { get; }
+    DbSet<IdempotencyRecord> IdempotencyRecords { get; }
+
+    DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
