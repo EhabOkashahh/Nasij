@@ -53,9 +53,28 @@ Status: proposed backend contract for the 25 operations. Fields marked **PROPOSE
 
 ## Entities touched
 
-New tables (one migration): `DesignDrafts`, `IdempotencyRecords`, `Attachments`, `AttachmentReferences`,
+New tables (one migration, 0 seeded rows): `DesignDrafts`, `IdempotencyRecords`, `Attachments`, `AttachmentReferences`,
 `MeasurementProfiles`, `JourneyRequests`, `JourneyRequestEvents`, `DesignCatalogOptions`, `DesignerAvailabilities`.
 Unchanged tables read: `UserAccounts`, `Designers`, `PortfolioItems`, `Designs`, `DesignReviews`.
+
+## Catalog and availability data (PROPOSED)
+
+The design catalog is **not** seeded by a migration. `DesignCatalogOptions` and `DesignerAvailabilities` are empty after
+migrating. For local/development runs, `tools/Nasij.DevSeeder` seeds them (it refuses any host that is not
+`127.0.0.1`/`localhost`/`::1` and is excluded from API publish output).
+
+PROPOSED catalog rows (22) used by the example JSON and the option lists:
+- garments: `blazer`, `dress`, `shirt`
+- styles per garment: `classic`, `modern`
+- colors: `olive`, `black`, `white`, `navy`
+- fits: `regular`, `slim`, `relaxed`
+- materials: `linen`, `cotton`, `wool`
+- details: group `pocket` with `flap`, `patch`
+- extras: `initials`
+
+Keys `classic`, `olive`, `regular`, `linen`, `flap`, `initials` appear in the spec example JSON; the remaining keys and
+all Arabic/English display names are invented and must be approved (or replaced by an admin data path) before
+production. Garments, sizes `xs..xxl`, units `cm|in` and guided measurement rules come from the spec.
 
 ## Status transition table
 
@@ -384,5 +403,8 @@ Section `Attachments`: `Root` (empty -> 503 `storage_not_configured`), `UrlSigni
 | Retention of voice and measurements | keep / timed purge | keep until customer deletes; purge out of scope | housekeeping job later |
 | Shirt measurement rules | which fields | reject guided shirt sizing (`shirt_sizing_requires_approval`) | needs product approval |
 | Inspiration source | attachments purpose vs new route | ready image attachment with purpose `inspiration` | client uses POST /attachments |
-| Designer onboarding and data source | admin tool vs seed | seeded catalog + availability; new designers get seeded rows at registration | admin routes out of scope |
+| Designer onboarding and data source | admin tool vs seed | no rows in migrations; dev-only seeder for local use; new designers get availability rows at registration | production data path OPEN |
+| Catalog option list approval | approve 22 PROPOSED rows vs admin-managed | approve the lists above | OPEN, blocks production data |
 | Review authorship | named vs anonymous | read existing DesignReviews, no author exposed | needs product approval |
+| Orphan attachment cleanup job | scheduled cleanup vs none | scheduled job that removes files with no row and rows with no file | OPEN, not implemented |
+| Designer download of customer attachments | signed URL vs authenticated route | issue short-lived signed URLs to the assigned designer in request detail | OPEN, not implemented |

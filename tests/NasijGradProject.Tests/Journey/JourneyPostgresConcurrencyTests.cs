@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NasijGradProject.Application.Common.Models.Journey;
+using NasijGradProject.Application.Features.Journey.Common;
 using NasijGradProject.Application.Features.Journey.DesignerRequests;
 using NasijGradProject.Application.Features.Journey.Drafts;
 using NasijGradProject.Application.Features.Journey.Media;
@@ -77,6 +78,9 @@ public sealed class JourneyPostgresConcurrencyTests
         db.Users.Add(designer);
         db.SaveChanges();
 
+        if (!db.DesignCatalogOptions.Any())
+            db.DesignCatalogOptions.AddRange(DesignCatalogSeed.Options);
+
         foreach (var garment in JourneyCatalog.Garments)
             db.DesignerAvailabilities.Add(new DesignerAvailability { DesignerId = designer.Id, Garment = garment });
 
@@ -140,10 +144,13 @@ public sealed class JourneyPostgresConcurrencyTests
         gate.SetResult();
         var results = await Task.WhenAll(tasks);
 
+        // Invariant: one request, one event, and every caller gets the same response.
+        results.Distinct().Should().HaveCount(1);
         results.Select(r => r.RequestId).Distinct().Should().HaveCount(1);
         await using var check = NewDb(cs);
         (await check.JourneyRequests.CountAsync(r => r.DraftId == draftId)).Should().Be(1);
         (await check.JourneyRequestEvents.CountAsync(e => e.RequestId == results[0].RequestId)).Should().Be(1);
+        (await check.IdempotencyRecords.CountAsync()).Should().BeGreaterThan(0);
     }
 
     [Fact]
@@ -317,11 +324,126 @@ public sealed class JourneyPostgresConcurrencyTests
         var request = await check.JourneyRequests.SingleAsync(r => r.Id == requestId);
         request.Status.Should().BeOneOf([RequestStatus.Cancelled, RequestStatus.Accepted]);
 
-        var lastEvent = await check.JourneyRequestEvents
-            .Where(e => e.RequestId == requestId)
-            .OrderByDescending(e => e.CreatedAtUtc)
-            .FirstAsync();
-        lastEvent.ToStatus.Should().Be(request.Status);
+        // Invariant: events are append-only. The sequence has the submit event, the inReview event and
+        // exactly one final event whose target matches the request status.
+        var events = await check.JourneyRequestEvents.Where(e => e.RequestId == requestId).ToListAsync();
+        events.Should().HaveCount(3);
+        events.Count(e => e.FromStatus == RequestStatus.Submitted && e.ToStatus == RequestStatus.Submitted)
+            .Should().Be(1);
+        events.Count(e => e.FromStatus == RequestStatus.Submitted && e.ToStatus == RequestStatus.InReview)
+            .Should().Be(1);
+        var finalEvents = events.Where(e => e.FromStatus == RequestStatus.InReview).ToList();
+        finalEvents.Should().ContainSingle();
+        finalEvents[0].ToStatus.Should().Be(request.Status);
+        if (outcomes[0] == "cancel-won")
+            finalEvents[0].ActorRole.Should().Be(RequestActorRole.Customer);
+        else
+            finalEvents[0].ActorRole.Should().Be(RequestActorRole.Designer);
+    }
+
+    [Fact]
+    public async Task CancelAndAcceptLoadedTogether_StatusConcurrencyTokenRejectsTheStaleSave()
+    {
+        var prepare = TryPrepare();
+        if (prepare is null) return;
+        await prepare.DisposeAsync();
+
+        var cs = ConnectionString!;
+        var actors = SeedActor();
+        var draftId = await CreateDraftAsync(cs, actors.CustomerId);
+        await ReplaceAsync(cs, actors.CustomerId, draftId, ExampleBody(actors.DesignerId), "\"1\"");
+
+        Guid requestId;
+        await using (var db = NewDb(cs))
+        {
+            requestId = (await new SubmitDraftCommandHandler(db, new TestClock())
+                .Handle(new SubmitDraftCommand(actors.CustomerId, draftId, "submit"), default)).RequestId;
+        }
+
+        await using (var db = NewDb(cs))
+        {
+            await new RecordDesignerEventCommandHandler(db, new TestClock())
+                .Handle(new RecordDesignerEventCommand(actors.DesignerId, requestId,
+                    new DesignerTransitionRequest("inReview", null)), default);
+        }
+
+        // Both actors load the request in the same state before either writes: the classic lost-update race.
+        await using var cancelDb = NewDb(cs);
+        await using var acceptDb = NewDb(cs);
+        var cancelRequest = await cancelDb.JourneyRequests.SingleAsync(r => r.Id == requestId);
+        var acceptRequest = await acceptDb.JourneyRequests.SingleAsync(r => r.Id == requestId);
+        cancelRequest.Status.Should().Be(RequestStatus.InReview);
+        acceptRequest.Status.Should().Be(RequestStatus.InReview);
+
+        var now = DateTime.UtcNow;
+        cancelDb.JourneyRequestEvents.Add(JourneyTransitions.Apply(
+            cancelRequest, RequestActorRole.Customer, actors.CustomerId, RequestStatus.Cancelled, null, now));
+        await cancelDb.SaveChangesAsync();
+
+        acceptDb.JourneyRequestEvents.Add(JourneyTransitions.Apply(
+            acceptRequest, RequestActorRole.Designer, actors.DesignerId, RequestStatus.Accepted, null, now));
+        var act = async () => await acceptDb.SaveChangesAsync();
+        await act.Should().ThrowAsync<DbUpdateConcurrencyException>();
+
+        await using var check = NewDb(cs);
+        var final = await check.JourneyRequests.SingleAsync(r => r.Id == requestId);
+        final.Status.Should().Be(RequestStatus.Cancelled);
+        (await check.JourneyRequestEvents.CountAsync(e => e.RequestId == requestId)).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task DatabaseRejectsDeletingAttachmentReferencedByASubmittedRequest()
+    {
+        var prepare = TryPrepare();
+        if (prepare is null) return;
+        await prepare.DisposeAsync();
+
+        var cs = ConnectionString!;
+        var actors = SeedActor();
+
+        Guid attachmentId;
+        await using (var seed = NewDb(cs))
+        {
+            var attachment = new Attachment
+            {
+                CustomerId = actors.CustomerId,
+                Purpose = AttachmentPurpose.PhotoReference,
+                Status = AttachmentStatus.Ready,
+                ContentType = "image/png",
+                SizeBytes = 8,
+                StorageKey = $"{actors.CustomerId:N}/fk.png"
+            };
+            seed.Attachments.Add(attachment);
+            await seed.SaveChangesAsync();
+            attachmentId = attachment.Id;
+        }
+
+        var draftId = await CreateDraftAsync(cs, actors.CustomerId);
+        var body = ExampleBody(actors.DesignerId);
+        body["brief"]!["startingMethod"] = "photoReference";
+        body["brief"]!["photoReferenceImageId"] = attachmentId.ToString();
+        await ReplaceAsync(cs, actors.CustomerId, draftId, body, "\"1\"");
+
+        await using (var submitDb = NewDb(cs))
+        {
+            await new SubmitDraftCommandHandler(submitDb, new TestClock())
+                .Handle(new SubmitDraftCommand(actors.CustomerId, draftId, "submit-fk"), default);
+        }
+
+        await using var check = NewDb(cs);
+        (await check.AttachmentReferences.AnyAsync(r => r.AttachmentId == attachmentId && r.RequestId != null))
+            .Should().BeTrue();
+
+        // The Restrict foreign key is the last guard: even a direct row delete must be rejected by PostgreSQL.
+        var act = async () =>
+        {
+            await using var db = NewDb(cs);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM write.\"Attachments\" WHERE \"Id\" = {attachmentId}");
+        };
+        var ex = await act.Should().ThrowAsync<PostgresException>();
+        ex.Which.SqlState.Should().Be(PostgresErrorCodes.ForeignKeyViolation);
+        (await check.Attachments.AnyAsync(a => a.Id == attachmentId)).Should().BeTrue();
     }
 
     [Fact]

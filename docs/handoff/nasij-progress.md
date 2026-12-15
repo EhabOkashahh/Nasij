@@ -2,119 +2,132 @@
 
 Source of truth: `docs/specs/NASIJ-Endpoints.md` (25 operations, base path `/api/v1`).
 Branch: `AI-Integration`. Never push, never merge, never rewrite history.
+Final handoff with verification tables: `docs/handoff/nasij-design-journey.md`.
 
 ## Repo identification
 
 - Repo: NASIJ .NET 10 API (`NasijGradProject.slnx`), Clean Architecture:
-  `Domain` / `Application` (MediatR CQRS, FluentValidation) / `Infrastructure` (EF Core, Npgsql, Hangfire, Serilog) / `API` (controllers).
-- Auth scheme: **Bearer JWT already in place** (`AddJwtBearer` in `Extensions.cs`, default scheme).
-  Claims: `ClaimTypes.NameIdentifier` = user id, `ClaimTypes.Role` = role name.
-  `Role` enum: `Admin = 0`, `Customer = 1`, `Designer = 2`, `Factory = 3`.
-  Policies: `AdminOnly`, `CustomerOnly`, `DesignerOnly`, `FactoryOnly`.
-  -> The spec's auth requirement (Bearer JWT, Customer 1, Designer 2, identity from token) is ALREADY met. No auth question.
-- Error envelope: `ErrorResponse { statusCode, code, errorMessage, detail? }`, validation adds `errors[]` (field + messages).
-  Localized via `x-locale` header (`en` / `ar`). Codes in `Domain/Localization/ErrorCodes.cs`, templates in `ErrorMessages.cs`.
-- Routing: controllers under `api/v1/...` (`LowercaseRouteConvention`), `[ApiController]`.
-  Existing prefixes: `api/v1/auth`, `api/v1/designs`, `api/v1/ai`.
-- Migrations: 6 total (5 `write` + 1 `read`). Last write migration `20261206195403_DropLegacyCustomerMeasurements`.
-  No row level security anywhere. Convention: schema `write`, snake-free PascalCase table/column names, `BaseEntity` (`Id`, `CreatedAtUtc`, `UpdatedAtUtc`).
-- Storage abstraction: **none exists** (only the AI media read proxy). No rate limiting exists.
-- Tests: xUnit + FluentAssertions + NSubstitute + EF InMemory (`TestDb`), 160 tests.
-  No real PostgreSQL, no Docker, no `psql` on this machine (checked 2026-12-15).
+  `Domain` / `Application` (MediatR CQRS, FluentValidation) / `Infrastructure` (EF Core, Npgsql, Hangfire, Serilog) / `API`.
+- Auth: Bearer JWT, claims `ClaimTypes.NameIdentifier` (user id) and `ClaimTypes.Role` (role name).
+  `Role`: `Admin = 0`, `Customer = 1`, `Designer = 2`, `Factory = 3`. Policies `AdminOnly`, `CustomerOnly`,
+  `DesignerOnly`, `FactoryOnly`.
+- Error envelope: `ErrorResponse { statusCode, code, errorMessage, detail? }`, validation adds `errors[]`.
+  Localized via `x-locale` (`en` / `ar`). Codes in `Domain/Localization/ErrorCodes.cs`, templates in `ErrorMessages.cs`.
+- Migrations (after this work): 7 total (6 `write` + 1 `read`). Last write migration
+  `20261215082754_CustomerDesignJourney` (9 tables, **no seed rows**). No row level security.
 
-## Baseline quality gate (before any change)
+## Actual baseline at the start of this round (after merging `main`)
 
-- `dotnet build NasijGradProject.slnx -v q`: 0 errors, 16 warnings (all pre-existing `NU1903` AutoMapper advisory).
-- `dotnet test tests/NasijGradProject.Tests/NasijGradProject.Tests.csproj`: 160 passed, 0 failed.
-- Migrations: 6.
-- `dotnet ef migrations has-pending-model-changes --context WriteDbContext`: "No changes have been made to the model since the last migration."
+- `git`: branch `AI-Integration` at `cd0d184` (merge of `main`), clean, equals `origin/AI-Integration`.
+- Build: 0 errors, 40 NuGet advisory warnings (`NU1902`/`NU1903`), 0 compiler warnings.
+- Tests: 261 passed, 0 failed (the 7 PostgreSQL tests returned early without `JOURNEY_TEST_PG`).
+- Migrations: 7. `has-pending-model-changes`: clean.
+- Note: the original pre-merge baseline was 160 tests / 16 warnings; `main` added 42 tests and the journey work 59;
+  the NuGet audit warnings grew because new advisories were published for packages already referenced.
 
-## Inventory of the 25 operations
+## Inventory of the 25 operations (result)
 
-No route below exists today (no controller file). All 25 -> **CREATE**. No CONFLICT.
+| # | Method | Route | Result |
+|---|---|---|---|
+| 1 | GET | `/designers` | KEEP `main`'s route (`DesignersController`, `CustomerOnly`, cursor pagination) |
+| 2 | GET | `/designers/{designerId}` | CREATE (`DesignerJourneyController`, signed-in) |
+| 3 | GET | `/designers/{designerId}/portfolio` | CREATE (signed-in) |
+| 4 | GET | `/designers/{designerId}/reviews` | CREATE (signed-in) |
+| 5 | GET | `/designers/{designerId}/design-options` | CREATE (signed-in) |
+| 6 | GET | `/me/measurements` | CREATE (`CustomerOnly`) |
+| 7 | PUT | `/me/measurements` | CREATE (`CustomerOnly`) |
+| 8 | DELETE | `/me/measurements` | CREATE (`CustomerOnly`) |
+| 9 | POST | `/attachments` | CREATE (`CustomerOnly`, rate-limited) |
+| 10 | GET | `/attachments/{attachmentId}` | CREATE (`CustomerOnly`) |
+| 11 | DELETE | `/attachments/{attachmentId}` | CREATE (`CustomerOnly`) |
+| 12 | GET | `/me/inspirations` | CREATE (`CustomerOnly`) |
+| 13 | POST | `/design-drafts` | CREATE (`CustomerOnly`, rate-limited) |
+| 14 | GET | `/design-drafts` | CREATE (`CustomerOnly`) |
+| 15 | GET | `/design-drafts/{draftId}` | CREATE (`CustomerOnly`) |
+| 16 | PUT | `/design-drafts/{draftId}` | CREATE (`CustomerOnly`, rate-limited) |
+| 17 | DELETE | `/design-drafts/{draftId}` | CREATE (`CustomerOnly`, rate-limited) |
+| 18 | POST | `/design-drafts/{draftId}/submit` | CREATE (`CustomerOnly`, rate-limited) |
+| 19 | GET | `/design-requests` | CREATE (`CustomerOnly`) |
+| 20 | GET | `/design-requests/{requestId}` | CREATE (`CustomerOnly`) |
+| 21 | GET | `/design-requests/{requestId}/events` | CREATE (`CustomerOnly`) |
+| 22 | POST | `/design-requests/{requestId}/cancel` | CREATE (`CustomerOnly`) |
+| 23 | GET | `/designer/design-requests` | CREATE (`DesignerOnly`) |
+| 24 | GET | `/designer/design-requests/{requestId}` | CREATE (`DesignerOnly`) |
+| 25 | POST | `/designer/design-requests/{requestId}/events` | CREATE (`DesignerOnly`) |
 
-| # | Method | Route | Exists? | Matches spec? | Decision |
-|---|--------|-------|---------|---------------|----------|
-| 1 | GET | `/designers` | no | - | CREATE |
-| 2 | GET | `/designers/{designerId}` | no | - | CREATE |
-| 3 | GET | `/designers/{designerId}/portfolio` | no | - | CREATE |
-| 4 | GET | `/designers/{designerId}/reviews` | no | - | CREATE |
-| 5 | GET | `/designers/{designerId}/design-options` | no | - | CREATE |
-| 6 | GET | `/me/measurements` | no | - | CREATE |
-| 7 | PUT | `/me/measurements` | no | - | CREATE |
-| 8 | DELETE | `/me/measurements` | no | - | CREATE |
-| 9 | POST | `/attachments` | no | - | CREATE |
-| 10 | GET | `/attachments/{attachmentId}` | no | - | CREATE |
-| 11 | DELETE | `/attachments/{attachmentId}` | no | - | CREATE |
-| 12 | GET | `/me/inspirations` | no | - | CREATE |
-| 13 | POST | `/design-drafts` | no | - | CREATE |
-| 14 | GET | `/design-drafts` | no | - | CREATE |
-| 15 | GET | `/design-drafts/{draftId}` | no | - | CREATE |
-| 16 | PUT | `/design-drafts/{draftId}` | no | - | CREATE |
-| 17 | DELETE | `/design-drafts/{draftId}` | no | - | CREATE |
-| 18 | POST | `/design-drafts/{draftId}/submit` | no | - | CREATE |
-| 19 | GET | `/design-requests` | no | - | CREATE |
-| 20 | GET | `/design-requests/{requestId}` | no | - | CREATE |
-| 21 | GET | `/design-requests/{requestId}/events` | no | - | CREATE |
-| 22 | POST | `/design-requests/{requestId}/cancel` | no | - | CREATE |
-| 23 | GET | `/designer/design-requests` | no | - | CREATE |
-| 24 | GET | `/designer/design-requests/{requestId}` | no | - | CREATE |
-| 25 | POST | `/designer/design-requests/{requestId}/events` | no | - | CREATE |
+Added route: `GET /api/v1/attachments/{attachmentId}/content?exp=&sig=` (signed URL target, `[AllowAnonymous]`).
+No pre-existing route or controller was modified (route 1 was already owned by `main`).
 
-Auth per group (from spec): discovery = any signed-in user; sizing/media/drafts/submission/tracking = `CustomerOnly`;
-designer routes = `DesignerOnly`. Every route requires a token (401 when missing).
+## Work done in this round (commits)
 
-## Naming conflicts found (do not overwrite existing data)
+| Commit | Content |
+|---|---|
+| `d4c37cf` | Warnings 40 -> 0: AutoMapper 16.3.0, Identity.Core 10.0.16, JwtBearer 10.0.16, Bcl.Cryptography pinned 10.0.16; removed 4 unreachable-code warnings |
+| `11d59b3` | Migration rewritten without seed rows (new `20261215082754_CustomerDesignJourney`); catalog + availability seeding removed from EF model |
+| `66f08ce` | `tools/Nasij.DevSeeder` console tool: refuses non-local hosts, not referenced by the API, `IsPublishable=false`; seeds catalog, availability, smoke accounts and read-model summaries |
+| `e68e5ac` | PostgreSQL tests (FK Restrict, deterministic lost-update, stronger invariants), route-table guard, path traversal, signed URL, privacy, extra validation tests; `scripts/smoke-journey.sh` |
+| `2c12930` | Docs update for the PostgreSQL verification round |
+| `7b95ea8` | Linux CI fix: strict storage-key validation (backslash, drive prefix, rooted path, empty/`.`/`..` segments) in `LocalAttachmentStorage` |
 
-- Existing entity `DesignRequest` + table `write."DesignRequests"` is an older customer-brief table linked to `Design.RequestId`.
-  It is NOT the journey request. The journey uses new tables; the old entity stays untouched.
-- Existing `Measurement` table holds legacy labelled rows per customer. The journey profile uses a new single-row table.
+## Real PostgreSQL verification (portable PostgreSQL 16.4, temp folder outside repo)
 
-## Plan (commit by commit)
+- Download: `https://get.enterprisedb.com/postgresql/postgresql-16.4-1-windows-x64-binaries.zip` (338,727,828 bytes),
+  extracted to `D:\tmp\pg16`, `initdb` + start with `-p 55432 -c listen_addresses=127.0.0.1`, `-A trust`.
+  No installer, no Docker, no admin rights. Databases: `nasij_test` (first run), `nasij_loop` (loop + mutations),
+  `nasij_smoke` (API smoke run). `JOURNEY_TEST_PG` passed inline only; never written to a file, never printed.
+- Migrations from zero: fresh database, `dotnet ef database update --context WriteDbContext` applied all 6 write
+  migrations; read migrations applied by `DatabaseInitializer` at API start on a fresh `nasij_smoke`.
+- Seed query after migrate (fresh DB): `UserAccounts=0, Designers=0, Customers=0, DesignCatalogOptions=0,
+  DesignerAvailabilities=0, DesignDrafts=0` -> no designer rows and no demo data in migrations.
+- Full suite with `JOURNEY_TEST_PG`: see final gate in `nasij-design-journey.md` section 8 (278 tests including
+  10 PostgreSQL tests; run twice).
+- PostgreSQL concurrency class loop of 100 runs: 100 of 100 runs passed, 0 failed (613 s)..
+- Protection-removal mutations caught (disable -> named test FAIL -> restore -> pass): idempotency unique index;
+  unique draft-per-request index; attachment Restrict FK; `DesignDrafts.Version` concurrency token; `JourneyRequests.Status`
+  concurrency token (deterministic two-context test); route authorization guard. Details in the final handoff.
+- Smoke run on a real API process: 51 OK, 0 FAIL, `SMOKE RESULT: PASS`, including a real HTTP 429 on upload and the
+  submit replay/conflict, designer transitions, cancel and illegal transition, wrong-role 403 and cross-owner 404.
 
-1. Contract doc (`docs/backend/nasij-api-contract.md`) + this inventory. No code.
-2. One migration + domain/config: drafts, journey requests, request events, attachments + references, measurement profiles,
-   design catalog options + designer availability.
-3. Discovery routes (designers, profile, portfolio, reviews, design-options).
-4. Sizing routes (measurements profile).
-5. Media (storage abstraction, upload/read/delete, inspirations, short-lived signed URL).
-6. Drafts (create/list/get/replace/delete, If-Match 412/428, Idempotency-Key, validation).
-7. Submission (single transaction, snapshot, unique draft per request, first event, measurement snapshot).
-8. Tracking + designer routes (status machine, events, cancel/transition race).
-9. Tests (real PostgreSQL concurrency + protection-removal + ownership/role + validation + rate limits).
-10. Docs: final handoff `docs/handoff/nasij-design-journey.md`.
+## Verification summary (current)
 
-## Blockers / questions asked
+- Build: 0 errors, 0 warnings (solution). Dev seeder tool: 0 warnings.
+- Tests: 278 passed without PostgreSQL; 278 passed with `JOURNEY_TEST_PG` (final gate run twice).
+- `has-pending-model-changes`: clean. Migrations: 7 (6 write + 1 read).
+- Seed rows in migrations: 0 (all seeded by dev-only tool).
+- Rate limit 429 over HTTP: VERIFIED (upload route, smoke run).
+- Orphan attachment cleanup job: NOT IMPLEMENTED.
+- CI: NOT executed.
+- Full 25x4 HTTP coverage matrix (cross-owner, unauthenticated, wrong-role, response-equals-database):
+  partially covered; see coverage matrix and debt list in `nasij-design-journey.md`.
 
-See the question block sent to the user before step 1:
-- Local PostgreSQL availability for the mandatory real-DB tests and smoke run.
-- Data source assumption for designer availability/catalog and reviews.
+## Decisions
+
+- Local PostgreSQL: option (a) accepted by the user; portable zip downloaded to a temp folder outside the repo,
+  throw-away databases per run. Hosted Supabase was never contacted or migrated.
+- Seeding: no rows in migrations; dev-only seeder tool for local runs/tests.
+- Catalog options: 22 rows invented for the spec example (6 keys appear in the spec example JSON, the rest are
+  PROPOSED); kept in `DesignCatalogSeed`, seeded by the dev tool and test fixtures; product approval OPEN.
+- Warnings: fixed by package updates + direct pin; no suppression.
+
+## Blockers / open questions
+
+See the 5 grouped questions at the end of the final report (coverage depth, catalog approval, retention/shirt rules,
+designer attachment download, production seeding path).
 
 ## Status
 
 - [x] Step 0 inventory + baseline
-- [x] Contract doc (`6739d8f`)
-- [x] Migration + domain (`ad1e079`): 9 new tables, seeded catalog, designer availability for existing + new designers
-- [x] Discovery + sizing + media (`94814c8`): routes, storage, signed URLs
-- [x] Drafts + submission + tracking + designer (`3c5c17d`): idempotency, If-Match, status machine, rate limits
-- [x] Tests (`0fa656b` + next fix commit): 219 pass (160 existing + 59 new)
-- [x] Final handoff: `docs/handoff/nasij-design-journey.md`
-- [ ] Real PostgreSQL concurrency tests + smoke run: NOT VERIFIED (no local PostgreSQL; Supabase is hosted and off limits)
-- [ ] Rate-limit HTTP pipeline tests: NOT VERIFIED
-
-## Verification summary
-
-- Build: 0 errors, 0 compiler warnings, 40 NuGet advisory warnings (pre-existing package advisories).
-- Tests: 219 passed, run twice.
-- `has-pending-model-changes`: clean. Migrations: 7 (6 write + 1 read).
-- Protection-removal: 7 mutations caught, 3 PostgreSQL-only ones + rate limit not done.
-- Contract: 25 routes all CREATE; 1 added signed content route.
-
-## Decisions from the question round
-
-- Local PostgreSQL: none on this machine. The only database is hosted Supabase, which must not be contacted or
-  migrated. DB tests and smoke run stay NOT VERIFIED unless a disposable local PostgreSQL becomes available.
-- Designer availability: new seeded catalog + availability tables (implemented).
-- Designer reviews: read existing `DesignReviews` via `Designs` (read-only).
-- Measurements: new `MeasurementProfiles` table; legacy `Measurements` untouched.
-- Attachment storage: new `IAttachmentStorage` with local disk root from configuration; 503 when unset.
+- [x] Contract doc + inventory
+- [x] Migration + domain
+- [x] Discovery + sizing + media
+- [x] Drafts + submission + tracking + designer
+- [x] Unit tests + PostgreSQL concurrency tests
+- [x] Merge conflict resolution with `main`
+- [x] Warnings fixed (40 -> 0)
+- [x] Seed review + migration cleaned + dev seeder tool
+- [x] Real PostgreSQL proofs + 100-run loop + 5 PostgreSQL mutation proofs
+- [x] Real API smoke run with local PostgreSQL and real HTTP 429
+- [x] Route-table guard, attachment security tests, privacy tests, extra validation tests
+- [x] Final handoff + contract + progress docs
+- [ ] Orphan cleanup job (open decision)
+- [ ] Full 25x4 HTTP test matrix (debt)
