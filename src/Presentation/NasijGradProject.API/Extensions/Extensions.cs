@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Text.Json.Serialization;
 using Hangfire;
 using NasijGradProject.API.HealthChecks;
@@ -47,6 +49,7 @@ public static class Extensions
         services.ModifyApiBehaviourOptions();
         services.AddJwtAuthentication(jwtOptions);
         services.AddAuthorizationPolicies();
+        services.AddJourneyRateLimiting(configuration);
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
@@ -101,6 +104,7 @@ public static class Extensions
 
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseRateLimiter();
         app.MapControllers();
 
         app.MapHealthChecks("/healthz", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
@@ -174,6 +178,55 @@ public static class Extensions
 
         services.AddSingleton<IOptions<JwtOptions>>(new OptionsWrapper<JwtOptions>(jwtOptions));
         return jwtOptions;
+    }
+
+    private static void AddJourneyRateLimiting(this IServiceCollection services, IConfiguration configuration)
+    {
+        var options = new JourneyRateLimitOptions();
+        configuration.GetSection("RateLimits").Bind(options);
+
+        if (options.Attachments.PermitLimit <= 0 || options.DraftWrites.PermitLimit <= 0 ||
+            options.DraftSubmit.PermitLimit <= 0)
+            throw new InvalidOperationException(
+                "RateLimits configuration is missing. Set RateLimits:Attachments, RateLimits:DraftWrites and RateLimits:DraftSubmit.");
+
+        services.AddRateLimiter(rateLimiter =>
+        {
+            rateLimiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            rateLimiter.OnRejected = async (context, token) =>
+            {
+                var http = context.HttpContext;
+                var locale = ErrorMessages.ResolveLocale(http.Request.Headers["x-locale"].FirstOrDefault());
+                http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                http.Response.ContentType = "application/json";
+                await http.Response.WriteAsJsonAsync(new ErrorResponse
+                {
+                    StatusCode = StatusCodes.Status429TooManyRequests,
+                    Code = ErrorCodes.TooManyRequests,
+                    ErrorMessage = ErrorMessages.Get(ErrorCodes.TooManyRequests, locale)
+                }, token);
+            };
+
+            AddUserPolicy(rateLimiter, JourneyRateLimitPolicies.Attachments, options.Attachments);
+            AddUserPolicy(rateLimiter, JourneyRateLimitPolicies.DraftWrites, options.DraftWrites);
+            AddUserPolicy(rateLimiter, JourneyRateLimitPolicies.DraftSubmit, options.DraftSubmit);
+        });
+    }
+
+    private static void AddUserPolicy(
+        RateLimiterOptions rateLimiter, string policyName, RateLimitWindowOptions window)
+    {
+        rateLimiter.AddPolicy(policyName, httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "anonymous",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = window.PermitLimit,
+                    Window = TimeSpan.FromSeconds(window.WindowSeconds),
+                    QueueLimit = 0
+                }));
     }
 
     private static void AddAuthorizationPolicies(this IServiceCollection services)
