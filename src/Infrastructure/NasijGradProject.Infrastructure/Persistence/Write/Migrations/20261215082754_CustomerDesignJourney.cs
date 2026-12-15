@@ -3,8 +3,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
-
 namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
 {
     /// <inheritdoc />
@@ -266,36 +264,6 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
-            migrationBuilder.InsertData(
-                schema: "write",
-                table: "DesignCatalogOptions",
-                columns: new[] { "Id", "Category", "CreatedAtUtc", "Garment", "IsActive", "Key", "NameAr", "NameEn", "SortOrder", "SubKey", "UpdatedAtUtc" },
-                values: new object[,]
-                {
-                    { new Guid("c0000001-0000-4000-8000-000000000000"), "garment", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "blazer", true, "blazer", "بليزر", "Blazer", 1, "", null },
-                    { new Guid("c0000002-0000-4000-8000-000000000000"), "garment", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "dress", true, "dress", "فستان", "Dress", 2, "", null },
-                    { new Guid("c0000003-0000-4000-8000-000000000000"), "garment", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "shirt", true, "shirt", "قميص", "Shirt", 3, "", null },
-                    { new Guid("c0000004-0000-4000-8000-000000000000"), "style", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "blazer", true, "classic", "كلاسيكي", "Classic", 4, "", null },
-                    { new Guid("c0000005-0000-4000-8000-000000000000"), "style", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "blazer", true, "modern", "عصري", "Modern", 5, "", null },
-                    { new Guid("c0000006-0000-4000-8000-000000000000"), "style", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "dress", true, "classic", "كلاسيكي", "Classic", 6, "", null },
-                    { new Guid("c0000007-0000-4000-8000-000000000000"), "style", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "dress", true, "modern", "عصري", "Modern", 7, "", null },
-                    { new Guid("c0000008-0000-4000-8000-000000000000"), "style", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "shirt", true, "classic", "كلاسيكي", "Classic", 8, "", null },
-                    { new Guid("c0000009-0000-4000-8000-000000000000"), "style", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "shirt", true, "modern", "عصري", "Modern", 9, "", null },
-                    { new Guid("c0000010-0000-4000-8000-000000000000"), "color", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "olive", "زيتي", "Olive", 10, "", null },
-                    { new Guid("c0000011-0000-4000-8000-000000000000"), "color", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "black", "أسود", "Black", 11, "", null },
-                    { new Guid("c0000012-0000-4000-8000-000000000000"), "color", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "white", "أبيض", "White", 12, "", null },
-                    { new Guid("c0000013-0000-4000-8000-000000000000"), "color", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "navy", "كحلي", "Navy", 13, "", null },
-                    { new Guid("c0000014-0000-4000-8000-000000000000"), "fit", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "regular", "عادي", "Regular", 14, "", null },
-                    { new Guid("c0000015-0000-4000-8000-000000000000"), "fit", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "slim", "ضيق", "Slim", 15, "", null },
-                    { new Guid("c0000016-0000-4000-8000-000000000000"), "fit", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "relaxed", "واسع", "Relaxed", 16, "", null },
-                    { new Guid("c0000017-0000-4000-8000-000000000000"), "material", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "linen", "كتان", "Linen", 17, "", null },
-                    { new Guid("c0000018-0000-4000-8000-000000000000"), "material", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "cotton", "قطن", "Cotton", 18, "", null },
-                    { new Guid("c0000019-0000-4000-8000-000000000000"), "material", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "wool", "صوف", "Wool", 19, "", null },
-                    { new Guid("c0000020-0000-4000-8000-000000000000"), "detail", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "flap", "جيب بغطاء", "Flap pocket", 20, "pocket", null },
-                    { new Guid("c0000021-0000-4000-8000-000000000000"), "detail", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "patch", "جيب ملتصق", "Patch pocket", 21, "pocket", null },
-                    { new Guid("c0000022-0000-4000-8000-000000000000"), "extra", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "", true, "initials", "الأحرف الأولى", "Initials", 22, "initials", null }
-                });
-
             migrationBuilder.CreateIndex(
                 name: "IX_AttachmentReferences_AttachmentId_DraftId",
                 schema: "write",
@@ -388,17 +356,6 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                 table: "MeasurementProfiles",
                 column: "CustomerId",
                 unique: true);
-
-            // Existing designers start available for every seeded garment. Idempotent.
-            migrationBuilder.Sql("""
-                INSERT INTO write."DesignerAvailabilities" ("Id", "DesignerId", "Garment", "IsAvailable", "CreatedAtUtc", "UpdatedAtUtc")
-                SELECT gen_random_uuid(), d."Id", g."Garment", TRUE, now(), NULL
-                FROM write."Designers" AS d
-                CROSS JOIN (VALUES ('blazer'), ('dress'), ('shirt')) AS g("Garment")
-                WHERE NOT EXISTS (
-                    SELECT 1 FROM write."DesignerAvailabilities" AS a
-                    WHERE a."DesignerId" = d."Id" AND a."Garment" = g."Garment");
-                """);
         }
 
         /// <inheritdoc />

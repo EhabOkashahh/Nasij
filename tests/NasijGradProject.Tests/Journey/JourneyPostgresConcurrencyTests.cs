@@ -77,6 +77,9 @@ public sealed class JourneyPostgresConcurrencyTests
         db.Users.Add(designer);
         db.SaveChanges();
 
+        if (!db.DesignCatalogOptions.Any())
+            db.DesignCatalogOptions.AddRange(DesignCatalogSeed.Options);
+
         foreach (var garment in JourneyCatalog.Garments)
             db.DesignerAvailabilities.Add(new DesignerAvailability { DesignerId = designer.Id, Garment = garment });
 

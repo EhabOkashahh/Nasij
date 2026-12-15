@@ -173,8 +173,6 @@ public sealed class DesignCatalogOptionConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.NameAr).HasMaxLength(120).IsRequired();
 
         builder.HasIndex(x => new { x.Garment, x.Category, x.SubKey, x.Key }).IsUnique();
-
-        builder.HasData(DesignCatalogSeed.Options);
     }
 }
 
