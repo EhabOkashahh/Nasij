@@ -131,3 +131,18 @@ designer attachment download, production seeding path).
 - [x] Final handoff + contract + progress docs
 - [ ] Orphan cleanup job (open decision)
 - [ ] Full 25x4 HTTP test matrix (debt)
+
+## Round 2 (closing gaps) — progress log
+
+- Baseline at start of round 2: branch `AI-Integration` at `aebdee6`, build 0 errors / 0 warnings,
+  278 tests passed (the PostgreSQL tests returned early and were counted as passed; 1 doc test removed).
+- Database tests are now real skips: `PostgresFactAttribute` sets `Skip` when `JOURNEY_TEST_PG` is unset,
+  the class carries `[Trait("Category", "Database")]`, and `PostgresGuard` fails loudly if the variable is set
+  but the database is unreachable. Without the variable: 269 passed, 8 skipped, 0 failed.
+  With a disposable local PostgreSQL 16: 8/8 database tests passed, 0 skipped. Unreachable database: test failed
+  with "JOURNEY_TEST_PG is set but the disposable local PostgreSQL database is unreachable".
+- CI: new `database` job in `.github/workflows/ci.yml` with a `postgres:16` service; it enforces the
+  exact database test count from `tests/NasijGradProject.Tests/database-test-baseline.txt` (equality) and
+  zero skips in both the database-only run and the full run with the database. NOT VERIFIED in CI (not run here).
+- Section 1 research started: AutoMapper has 1 empty profile (0 mappings) and no `IMapper` use in code;
+  package license metadata read; work continues after this push.
