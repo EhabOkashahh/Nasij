@@ -33,8 +33,18 @@ public sealed class LocalAttachmentStorage(AttachmentStorageOptions options) : I
 
     private string ResolvePath(string key)
     {
+        // Storage keys are server-generated relative keys with '/' separators. Reject everything else on every OS:
+        // backslashes (literal on Linux), drive/URI prefixes, rooted paths and empty, '.' or '..' segments.
+        if (string.IsNullOrWhiteSpace(key) || key.Contains('\\') || key.Contains(':') ||
+            key.StartsWith('/') || Path.IsPathRooted(key))
+            throw new InvalidOperationException("Invalid attachment storage key.");
+
+        var segments = key.Split('/');
+        if (segments.Any(segment => segment is "" or "." or ".."))
+            throw new InvalidOperationException("Invalid attachment storage key.");
+
         var root = Path.GetFullPath(options.Root!);
-        var combined = Path.GetFullPath(Path.Combine(root, key.Replace('/', Path.DirectorySeparatorChar)));
+        var combined = Path.GetFullPath(Path.Combine(root, string.Join(Path.DirectorySeparatorChar, segments)));
         if (!combined.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
             throw new InvalidOperationException("Invalid attachment storage key.");
         return combined;
