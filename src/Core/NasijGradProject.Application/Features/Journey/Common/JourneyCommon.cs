@@ -378,16 +378,12 @@ public sealed class BriefValidator(IApplicationDbContext db, Guid customerId)
         {
             case StartingMethod.PhotoReference when photoId is null:
                 throw JourneyValidation.Fail("brief.photoReferenceImageId", "A ready image is required for photoReference.");
-                break;
             case StartingMethod.OccasionDiscovery when string.IsNullOrWhiteSpace(occasion):
                 throw JourneyValidation.Fail("brief.occasion", "An occasion is required for occasionDiscovery.");
-                break;
             case StartingMethod.WrittenIdea when string.IsNullOrWhiteSpace(writtenIdea):
                 throw JourneyValidation.Fail("brief.writtenIdea", "A written idea is required for writtenIdea.");
-                break;
             case StartingMethod.VoiceIdea when voiceId is null:
                 throw JourneyValidation.Fail("brief.voiceRecordingId", "A ready audio file is required for voiceIdea.");
-                break;
         }
     }
 
