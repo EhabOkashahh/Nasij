@@ -39,6 +39,7 @@ Companion progress log: `docs/handoff/nasij-progress.md`.
 | `11d59b3` | Removed all seed rows from the journey migration (new migration `20261215082754_CustomerDesignJourney`, 0 inserts, 0 SQL seed) |
 | `66f08ce` | Dev-only seeder tool `tools/Nasij.DevSeeder` (refuses non-local databases, not referenced by the API, `IsPublishable=false`) |
 | `e68e5ac` | PostgreSQL FK + lost-update tests, route-table guard, path traversal, signed URL, privacy and remaining spec validation tests; smoke script `scripts/smoke-journey.sh` |
+| `7b95ea8` | Linux CI fix: `LocalAttachmentStorage.ResolvePath` now rejects backslashes, drive/URI prefixes, rooted paths and empty/`.`/`..` segments on every OS (the path-traversal tests failed on Linux only) |
 | (next) | Handoff + contract + progress docs update for this round |
 
 ### Routes (final inventory result for the 25 operations)

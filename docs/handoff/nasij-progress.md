@@ -66,7 +66,8 @@ No pre-existing route or controller was modified (route 1 was already owned by `
 | `11d59b3` | Migration rewritten without seed rows (new `20261215082754_CustomerDesignJourney`); catalog + availability seeding removed from EF model |
 | `66f08ce` | `tools/Nasij.DevSeeder` console tool: refuses non-local hosts, not referenced by the API, `IsPublishable=false`; seeds catalog, availability, smoke accounts and read-model summaries |
 | `e68e5ac` | PostgreSQL tests (FK Restrict, deterministic lost-update, stronger invariants), route-table guard, path traversal, signed URL, privacy, extra validation tests; `scripts/smoke-journey.sh` |
-| (next) | Docs update for this round |
+| `2c12930` | Docs update for the PostgreSQL verification round |
+| `7b95ea8` | Linux CI fix: strict storage-key validation (backslash, drive prefix, rooted path, empty/`.`/`..` segments) in `LocalAttachmentStorage` |
 
 ## Real PostgreSQL verification (portable PostgreSQL 16.4, temp folder outside repo)
 
