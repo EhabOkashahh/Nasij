@@ -12,7 +12,7 @@ public static class JourneyEnumText
     {
         value = default;
         if (string.IsNullOrWhiteSpace(raw)) return false;
-        return Enum.TryParse(raw, ignoreCase: false, out value)
+        return Enum.TryParse(raw, ignoreCase: true, out value)
                && Enum.IsDefined(value)
                && string.Equals(ToApi(value), raw, StringComparison.Ordinal);
     }

@@ -560,10 +560,18 @@ public sealed class BriefValidator(IApplicationDbContext db, Guid customerId)
         return method;
     }
 
+    /// <summary>Reads a JSON number no matter how the node was created (int, decimal or JsonElement).</summary>
+    private static bool TryReadDecimal(JsonNode? node, out decimal number)
+    {
+        number = 0;
+        if (node is null) return false;
+        var element = JsonSerializer.SerializeToElement(node);
+        return element.ValueKind == JsonValueKind.Number && element.TryGetDecimal(out number);
+    }
+
     private static void ValidateMeasurement(JsonObject sizing, string field, string unit)
     {
-        if (!sizing.TryGetPropertyValue(field, out var node) || node is not JsonValue value ||
-            !value.TryGetValue<decimal>(out var number))
+        if (!sizing.TryGetPropertyValue(field, out var node) || !TryReadDecimal(node, out var number))
             throw JourneyValidation.Fail($"brief.sizing.{field}", $"{field} must be a number.");
 
         var isBody = BodyFields.Contains(field);
@@ -599,8 +607,11 @@ public sealed class BriefValidator(IApplicationDbContext db, Guid customerId)
             return 0;
         }
 
-        if (!obj.TryGetPropertyValue("piasters", out var piastersNode) || piastersNode is not JsonValue pv ||
-            !pv.TryGetValue<int>(out var piasters) || piasters < 0)
+        if (!obj.TryGetPropertyValue("piasters", out var piastersNode) || piastersNode is null)
+            throw JourneyValidation.Fail("brief.budget.piasters", "piasters must be a whole number of EGP piasters (0 or more).");
+
+        var element = JsonSerializer.SerializeToElement(piastersNode);
+        if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt32(out var piasters) || piasters < 0)
             throw JourneyValidation.Fail("brief.budget.piasters", "piasters must be a whole number of EGP piasters (0 or more).");
 
         return piasters;
