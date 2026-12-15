@@ -1,11 +1,11 @@
 using MediatR;
-using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models.Designs;
+using NasijGradProject.Domain.Contracts;
 using NasijGradProject.Domain.Entities;
 
 namespace NasijGradProject.Application.Features.Designs.Commands.CreateDesign;
 
-public sealed class CreateDesignCommandHandler(IApplicationDbContext db)
+public sealed class CreateDesignCommandHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<CreateDesignCommand, DesignResponse>
 {
     public async Task<DesignResponse> Handle(CreateDesignCommand request, CancellationToken cancellationToken)
@@ -40,11 +40,16 @@ public sealed class CreateDesignCommandHandler(IApplicationDbContext db)
             revisions.Add(revision);
         }
 
-        db.Designs.Add(design);
-        if (revisions.Count > 0)
-            db.DesignRevisions.AddRange(revisions);
+        await unitOfWork.GetRepository<Guid, Design>()
+            .AddAsync(design, cancellationToken);
 
-        await db.SaveChangesAsync(cancellationToken);
+        if (revisions.Count > 0)
+        {
+            await unitOfWork.GetRepository<Guid, DesignRevision>()
+                .AddRangeAsync(revisions, cancellationToken);
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return DesignMappings.ToResponse(design, revisions);
     }

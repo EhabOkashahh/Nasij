@@ -23,59 +23,6 @@ internal static class DesignerLookup
         [(await FindAsync(db, designerId, ct)) ?? throw new NotFoundException(ErrorCodes.DesignerNotFound)];
 }
 
-public sealed record GetDesignersQuery(
-    string? Search, string? Specialization, int PageIndex, int PageSize)
-    : IRequest<PaginatedResponse<DesignerSummaryResponse>>;
-
-public sealed class GetDesignersQueryHandler(IApplicationDbContext db)
-    : IRequestHandler<GetDesignersQuery, PaginatedResponse<DesignerSummaryResponse>>
-{
-    public async Task<PaginatedResponse<DesignerSummaryResponse>> Handle(GetDesignersQuery request, CancellationToken ct)
-    {
-        var (pageIndex, pageSize) = JourneyPaging.Check(request.PageIndex, request.PageSize);
-
-        var query = db.Users.OfType<Designer>().Where(d => d.AccountStatus == AccountStatus.Active);
-
-        if (!string.IsNullOrWhiteSpace(request.Search))
-        {
-            var term = request.Search.Trim().ToLower();
-            query = query.Where(d => d.Name.ToLower().Contains(term) || d.Specialization.ToLower().Contains(term));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Specialization))
-        {
-            var spec = request.Specialization.Trim().ToLower();
-            query = query.Where(d => d.Specialization.ToLower().Contains(spec));
-        }
-
-        var total = await query.CountAsync(ct);
-        var rows = await query
-            .OrderBy(d => d.Name)
-            .Skip((pageIndex - 1) * pageSize)
-            .Take(pageSize)
-            .Select(d => new { d.Id, d.Name, d.Specialization, d.Bio, d.ExperienceYears })
-            .ToListAsync(ct);
-
-        var ids = rows.Select(r => r.Id).ToList();
-        var availability = await db.DesignerAvailabilities
-            .Where(a => ids.Contains(a.DesignerId) && a.IsAvailable)
-            .Select(a => new { a.DesignerId, a.Garment })
-            .ToListAsync(ct);
-
-        var garmentsByDesigner = availability
-            .GroupBy(a => a.DesignerId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(x => x.Garment).OrderBy(x => x).ToList());
-
-        var data = rows
-            .Select(r => new DesignerSummaryResponse(
-                r.Id, r.Name, r.Specialization, r.Bio, r.ExperienceYears,
-                garmentsByDesigner.TryGetValue(r.Id, out var garments) ? garments : []))
-            .ToList();
-
-        return new PaginatedResponse<DesignerSummaryResponse>(pageIndex, pageSize, total, data);
-    }
-}
-
 public sealed record GetDesignerProfileQuery(Guid DesignerId) : IRequest<DesignerSummaryResponse>;
 
 public sealed class GetDesignerProfileQueryHandler(IApplicationDbContext db)

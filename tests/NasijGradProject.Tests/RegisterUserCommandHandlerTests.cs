@@ -9,6 +9,7 @@ using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
 using NasijGradProject.Domain.Interfaces;
 using NasijGradProject.Domain.Localization;
+using NasijGradProject.Infrastructure.Persistence;
 using NSubstitute;
 
 namespace NasijGradProject.Tests;
@@ -168,6 +169,7 @@ public class RegisterUserCommandHandlerTests
         var emailSender = Substitute.For<IEmailSender>();
 
         var handler = new RegisterUserCommandHandler(
+            new UnitOfWork(writeDb),
             writeDb,
             readDb,
             new PasswordHasher<UserAccount>(),

@@ -79,12 +79,12 @@ the same transaction as the status change. Designer events record actor id and t
 ## Discovery (any signed-in user)
 
 ### 1. GET `/designers`
-- Request query: `search` (PROPOSED, optional, matches name/specialization), `specialization` (PROPOSED, optional),
-  `pageIndex`, `pageSize`.
-- Response 200: `PaginatedResponse<DesignerSummaryResponse>`:
-  `{ designerId, name, specialization, bio, experienceYears, availableGarments: [] }`.
-- Errors: 400 validation, 401, 403 (no role restriction).
-- Entities: `UserAccounts` (Designer), `DesignerAvailabilities`.
+- **Kept from `main`** (existing `DesignersController`, `GetPublicDesignersQuery`). Not changed by this feature.
+- Access: `CustomerOnly` (stricter than the spec's "signed-in user" — kept and reported).
+- Query: `cursor` (opaque), `limit`, `categoryId` (optional). Response 200: `CursorPageResponse<DesignerCardDto>`.
+- Errors: 400 validation, 401, 403.
+- The journey sub-routes (`/designers/{designerId}`, `/portfolio`, `/reviews`, `/design-options`) live in
+  `DesignerJourneyController` and need any signed-in user.
 
 ### 2. GET `/designers/{designerId}`
 - Response 200: `DesignerProfileResponse` = same shape as summary.

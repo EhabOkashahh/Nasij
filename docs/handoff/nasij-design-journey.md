@@ -31,7 +31,8 @@ All 25: **CREATE** (no route existed; no CONFLICT). See the full table in `nasij
 
 | # | Method | Route | Result |
 |---|---|---|---|
-| 1-5 | GET | `/designers`, `/designers/{id}`, `/portfolio`, `/reviews`, `/design-options` | CREATE (any signed-in user) |
+| 1 | GET | `/designers` | KEEP main's route (already existed: `DesignersController`, `CustomerOnly`, cursor pagination, `CursorPageResponse<DesignerCardDto>`). Our duplicate was removed. |
+| 2-5 | GET | `/designers/{id}`, `/portfolio`, `/reviews`, `/design-options` | CREATE (`DesignerJourneyController`, any signed-in user) |
 | 6-8 | GET/PUT/DELETE | `/me/measurements` | CREATE (`CustomerOnly`) |
 | 9-11 | POST/GET/DELETE | `/attachments`, `/attachments/{id}` | CREATE (`CustomerOnly`, upload rate-limited) |
 | 12 | GET | `/me/inspirations` | CREATE (`CustomerOnly`) |
@@ -43,6 +44,17 @@ All 25: **CREATE** (no route existed; no CONFLICT). See the full table in `nasij
 Added route (PROPOSED): `GET /api/v1/attachments/{id}/content?exp=&sig=` (signed URL target, `[AllowAnonymous]`).
 
 Route totals: 25 spec routes + 1 added route. Existing routes touched: none (no UPDATE).
+
+### Merge conflict resolution (main -> AI-Integration)
+
+- `DesignersController.cs` (add/add): kept main's public `GET /designers` (CustomerOnly, cursor pagination). Moved our
+  four sub-routes to `DesignerJourneyController.cs`. Removed our duplicate `GetDesignersQuery` and its test.
+- `RegisterUserCommandHandler.cs`: kept main's unit-of-work structure and added our designer availability rows before
+  `unitOfWork.SaveChangesAsync(...)`.
+- `ErrorMessages.cs`: kept our branch's UTF-8 content (correct Arabic). Main's copy had mojibake (Arabic text corrupted
+  by a wrong encoding in an earlier commit); no error codes differed. No journey code was lost.
+- Divergence from spec kept: `GET /designers` is `CustomerOnly` (stricter) and uses cursor pagination, not
+  `pageIndex`/`pageSize`.
 
 ### New tables (one migration, 7 migrations total = 6 write + 1 read)
 
@@ -120,8 +132,9 @@ Concurrency token: `DesignDrafts.Version`, `JourneyRequests.Status`.
   (`NU1902`/`NU1903` for AutoMapper, Identity.Core, Bcl.Cryptography). Baseline before the work: 16 warnings of the same
   kind (restore re-audit reported more packages). **0 compiler warnings.**
 - `dotnet test tests/NasijGradProject.Tests/NasijGradProject.Tests.csproj --no-build` (run twice):
-  `Passed! - Failed: 0, Passed: 219, Skipped: 0, Total: 219`. Baseline: 160. New: 59
-  (52 unit tests in `Journey/JourneyTests.cs`, 7 PostgreSQL tests in `Journey/JourneyPostgresConcurrencyTests.cs`).
+  after merging `main`: `Passed! - Failed: 0, Passed: 261, Skipped: 0, Total: 261`. Baseline: 160; main added 42;
+  this feature added 59 (52 unit tests in `Journey/JourneyTests.cs`, 7 PostgreSQL tests in
+  `Journey/JourneyPostgresConcurrencyTests.cs`). Before the merge the run was 219/219.
 - `dotnet ef migrations has-pending-model-changes --context WriteDbContext`: "No changes have been made to the model
   since the last migration."
 - Migrations count: 7 total (6 write + 1 read); baseline 6 (5 write + 1 read).

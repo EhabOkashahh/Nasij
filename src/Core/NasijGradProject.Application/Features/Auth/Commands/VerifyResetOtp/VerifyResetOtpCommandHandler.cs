@@ -1,16 +1,18 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Application.Features.Auth.Specifications;
+using NasijGradProject.Domain.Contracts;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
+using NasijGradProject.Domain.Interfaces;
 using NasijGradProject.Domain.Localization;
 
 namespace NasijGradProject.Application.Features.Auth.Commands.VerifyResetOtp;
 
 public sealed class VerifyResetOtpCommandHandler(
-    IApplicationDbContext db,
+    IUnitOfWork unitOfWork,
     IOtpService otpService) : IRequestHandler<VerifyResetOtpCommand, VerifyResetOtpResponse>
 {
     public async Task<VerifyResetOtpResponse> Handle(VerifyResetOtpCommand request, CancellationToken cancellationToken)
@@ -24,13 +26,18 @@ public sealed class VerifyResetOtpCommandHandler(
 
         // A previous ticket that was never used would block issuing a new one.
         var normalizedEmail = request.Email.Trim().ToUpperInvariant();
-        var staleTickets = await db.OneTimePasswords
-            .Where(x => x.NormalizedEmail == normalizedEmail && x.Purpose == OtpPurpose.PasswordResetTicket)
-            .ToListAsync(cancellationToken);
-        if (staleTickets.Count > 0)
+        var tickets = unitOfWork.GetRepository<Guid, OneTimePassword>();
+
+        var staleTickets = await tickets.GetAllAsync(
+            new PasswordResetTicketsByEmailSpec(normalizedEmail),
+            cancellationToken,
+            changeTracker: true);
+
+        var staleList = staleTickets.ToList();
+        if (staleList.Count > 0)
         {
-            db.OneTimePasswords.RemoveRange(staleTickets);
-            await db.SaveChangesAsync(cancellationToken);
+            tickets.DeleteRange(staleList);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
         var ticket = await otpService.IssueAsync(

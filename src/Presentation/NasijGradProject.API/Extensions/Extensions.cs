@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
@@ -272,7 +272,8 @@ public static class Extensions
             cf.InvalidModelStateResponseFactory = (actionContext) =>
             {
                 var locale = ErrorMessages.ResolveLocale(
-                    actionContext.HttpContext.Request.Headers["x-locale"].FirstOrDefault());
+                    actionContext.HttpContext.Request.Headers["Accept-Language"].FirstOrDefault()
+                    ?? actionContext.HttpContext.Request.Headers["x-locale"].FirstOrDefault());
 
                 var errors = actionContext.ModelState.Where(ms => ms.Value!.Errors.Any())
                     .Select(m => new ValidationMessage
@@ -300,3 +301,4 @@ public static class Extensions
         return error;
     }
 }
+

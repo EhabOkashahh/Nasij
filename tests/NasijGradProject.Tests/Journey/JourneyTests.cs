@@ -753,14 +753,10 @@ public class JourneyTests
         });
         await world.Db.SaveChangesAsync();
 
-        var search = await new GetDesignersQueryHandler(world.Db)
-            .Handle(new GetDesignersQuery("dina", null, 1, 20), default);
-        search.TotalCount.Should().Be(1);
-        search.Data.Single().AvailableGarments.Should().Contain(["blazer", "dress", "shirt"]);
-
         var profile = await new GetDesignerProfileQueryHandler(world.Db)
             .Handle(new GetDesignerProfileQuery(world.DesignerId), default);
         profile.Name.Should().Be("dina");
+        profile.AvailableGarments.Should().Contain(["blazer", "dress", "shirt"]);
 
         var portfolio = await new GetDesignerPortfolioQueryHandler(world.Db)
             .Handle(new GetDesignerPortfolioQuery(world.DesignerId, 1, 20), default);
@@ -793,7 +789,8 @@ public class JourneyTests
     // ---------- route authorization metadata ----------
 
     [Theory]
-    [InlineData(typeof(DesignersController), null)]
+    [InlineData(typeof(DesignersController), "CustomerOnly")]
+    [InlineData(typeof(DesignerJourneyController), null)]
     [InlineData(typeof(MeController), "CustomerOnly")]
     [InlineData(typeof(AttachmentsController), "CustomerOnly")]
     [InlineData(typeof(DesignDraftsController), "CustomerOnly")]

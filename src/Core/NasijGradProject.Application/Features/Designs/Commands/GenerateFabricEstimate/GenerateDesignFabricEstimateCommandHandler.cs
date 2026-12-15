@@ -1,7 +1,8 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models.Designs;
+using NasijGradProject.Application.Features.Designs.Specifications;
+using NasijGradProject.Domain.Contracts;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
@@ -10,7 +11,7 @@ using NasijGradProject.Domain.Localization;
 namespace NasijGradProject.Application.Features.Designs.Commands.GenerateFabricEstimate;
 
 public sealed class GenerateDesignFabricEstimateCommandHandler(
-    IApplicationDbContext db,
+    IUnitOfWork unitOfWork,
     INasijAiClient client)
     : IRequestHandler<GenerateDesignFabricEstimateCommand, FabricEstimateResponse>
 {
@@ -18,20 +19,20 @@ public sealed class GenerateDesignFabricEstimateCommandHandler(
         GenerateDesignFabricEstimateCommand request,
         CancellationToken cancellationToken)
     {
-        var revision = await db.DesignRevisions
-            .Include(x => x.Design)
-            .FirstOrDefaultAsync(
-                x => x.Id == request.RevisionId &&
-                     x.DesignId == request.DesignId &&
-                     x.Design.DesignerId == request.DesignerId,
-                cancellationToken)
+        var spec = new DesignRevisionByIdSpec(
+            request.RevisionId,
+            request.DesignId,
+            request.DesignerId);
+
+        var revision = await unitOfWork.GetRepository<Guid, DesignRevision>()
+            .GetAsync(spec, cancellationToken, changeTracker: true)
             ?? throw new NotFoundException(ErrorCodes.DesignRevisionNotFound);
 
         if (revision.Design.Status == DesignStatus.Archived)
             throw new ConflictException(ErrorCodes.DesignArchived);
 
-        var spec = DesignSpec.Deserialize(revision.SpecJson);
-        var response = await client.EstimateFabricAsync(spec, cancellationToken);
+        var specInput = DesignSpec.Deserialize(revision.SpecJson);
+        var response = await client.EstimateFabricAsync(specInput, cancellationToken);
 
         var estimate = new FabricEstimate
         {
@@ -46,8 +47,10 @@ public sealed class GenerateDesignFabricEstimateCommandHandler(
             ResponseJson = response.ToJsonString()
         };
 
-        db.FabricEstimates.Add(estimate);
-        await db.SaveChangesAsync(cancellationToken);
+        await unitOfWork.GetRepository<Guid, FabricEstimate>()
+            .AddAsync(estimate, cancellationToken);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return DesignMappings.ToResponse(estimate);
     }

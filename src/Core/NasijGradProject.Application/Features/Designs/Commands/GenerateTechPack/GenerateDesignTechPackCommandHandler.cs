@@ -1,8 +1,9 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models.Ai;
 using NasijGradProject.Application.Common.Models.Designs;
+using NasijGradProject.Application.Features.Designs.Specifications;
+using NasijGradProject.Domain.Contracts;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
@@ -11,7 +12,7 @@ using NasijGradProject.Domain.Localization;
 namespace NasijGradProject.Application.Features.Designs.Commands.GenerateTechPack;
 
 public sealed class GenerateDesignTechPackCommandHandler(
-    IApplicationDbContext db,
+    IUnitOfWork unitOfWork,
     INasijAiClient client)
     : IRequestHandler<GenerateDesignTechPackCommand, TechPackResponse>
 {
@@ -46,8 +47,10 @@ public sealed class GenerateDesignTechPackCommandHandler(
             ResponseJson = response.ToJsonString()
         };
 
-        db.TechPacks.Add(techPack);
-        await db.SaveChangesAsync(cancellationToken);
+        await unitOfWork.GetRepository<Guid, TechPack>()
+            .AddAsync(techPack, cancellationToken);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return DesignMappings.ToResponse(techPack);
     }
@@ -56,13 +59,13 @@ public sealed class GenerateDesignTechPackCommandHandler(
         GenerateDesignTechPackCommand request,
         CancellationToken cancellationToken)
     {
-        var revision = await db.DesignRevisions
-            .Include(x => x.Design)
-            .FirstOrDefaultAsync(
-                x => x.Id == request.RevisionId &&
-                     x.DesignId == request.DesignId &&
-                     x.Design.DesignerId == request.DesignerId,
-                cancellationToken);
+        var spec = new DesignRevisionByIdSpec(
+            request.RevisionId,
+            request.DesignId,
+            request.DesignerId);
+
+        var revision = await unitOfWork.GetRepository<Guid, DesignRevision>()
+            .GetAsync(spec, cancellationToken, changeTracker: true);
 
         return revision ?? throw new NotFoundException(ErrorCodes.DesignRevisionNotFound);
     }
