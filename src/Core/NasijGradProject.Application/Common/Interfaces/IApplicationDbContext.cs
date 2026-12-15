@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using NasijGradProject.Domain.Entities;
 
 namespace NasijGradProject.Application.Common.Interfaces;
@@ -35,6 +36,8 @@ public interface IApplicationDbContext
     DbSet<DesignCatalogOption> DesignCatalogOptions { get; }
     DbSet<DesignerAvailability> DesignerAvailabilities { get; }
     DbSet<IdempotencyRecord> IdempotencyRecords { get; }
+
+    DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
