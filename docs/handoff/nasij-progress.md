@@ -94,16 +94,21 @@ See the question block sent to the user before step 1:
 
 - [x] Step 0 inventory + baseline
 - [x] Contract doc (`6739d8f`)
-- [x] Migration + domain: 9 new tables, seeded catalog, designer availability for existing + new designers
-      (migration `20261215073513_CustomerDesignJourney`, 0 errors, 160/160 tests still pass)
-- [ ] Discovery
-- [ ] Sizing
-- [ ] Media
-- [ ] Drafts
-- [ ] Submission
-- [ ] Tracking + designer
-- [ ] Tests
-- [ ] Final handoff
+- [x] Migration + domain (`ad1e079`): 9 new tables, seeded catalog, designer availability for existing + new designers
+- [x] Discovery + sizing + media (`94814c8`): routes, storage, signed URLs
+- [x] Drafts + submission + tracking + designer (`3c5c17d`): idempotency, If-Match, status machine, rate limits
+- [x] Tests (`0fa656b` + next fix commit): 219 pass (160 existing + 59 new)
+- [x] Final handoff: `docs/handoff/nasij-design-journey.md`
+- [ ] Real PostgreSQL concurrency tests + smoke run: NOT VERIFIED (no local PostgreSQL; Supabase is hosted and off limits)
+- [ ] Rate-limit HTTP pipeline tests: NOT VERIFIED
+
+## Verification summary
+
+- Build: 0 errors, 0 compiler warnings, 40 NuGet advisory warnings (pre-existing package advisories).
+- Tests: 219 passed, run twice.
+- `has-pending-model-changes`: clean. Migrations: 7 (6 write + 1 read).
+- Protection-removal: 7 mutations caught, 3 PostgreSQL-only ones + rate limit not done.
+- Contract: 25 routes all CREATE; 1 added signed content route.
 
 ## Decisions from the question round
 
