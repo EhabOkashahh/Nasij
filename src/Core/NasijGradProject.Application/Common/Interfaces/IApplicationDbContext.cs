@@ -26,6 +26,15 @@ public interface IApplicationDbContext
     DbSet<Quotation> Quotations { get; }
     DbSet<QuotationMaterial> QuotationMaterials { get; }
     DbSet<ManufacturingCapability> ManufacturingCapabilities { get; }
+    DbSet<DesignDraft> DesignDrafts { get; }
+    DbSet<JourneyRequest> JourneyRequests { get; }
+    DbSet<JourneyRequestEvent> JourneyRequestEvents { get; }
+    DbSet<Attachment> Attachments { get; }
+    DbSet<AttachmentReference> AttachmentReferences { get; }
+    DbSet<MeasurementProfile> MeasurementProfiles { get; }
+    DbSet<DesignCatalogOption> DesignCatalogOptions { get; }
+    DbSet<DesignerAvailability> DesignerAvailabilities { get; }
+    DbSet<IdempotencyRecord> IdempotencyRecords { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }

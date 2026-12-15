@@ -63,6 +63,93 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                     b.ToTable("AspNetUserRoles", "write");
                 });
 
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.Attachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OriginalFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "Purpose", "Status");
+
+                    b.ToTable("Attachments", "write");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.AttachmentReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AttachmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DraftId");
+
+                    b.HasIndex("RequestId");
+
+                    b.HasIndex("AttachmentId", "DraftId")
+                        .IsUnique()
+                        .HasFilter("\"DraftId\" IS NOT NULL");
+
+                    b.HasIndex("AttachmentId", "RequestId")
+                        .IsUnique()
+                        .HasFilter("\"RequestId\" IS NOT NULL");
+
+                    b.ToTable("AttachmentReferences", "write");
+                });
+
             modelBuilder.Entity("NasijGradProject.Domain.Entities.CustomerDeliveryAddress", b =>
                 {
                     b.Property<Guid>("Id")
@@ -168,6 +255,391 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                     b.HasIndex("DesignerId", "Status");
 
                     b.ToTable("Designs", "write");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.DesignCatalogOption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Garment")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SubKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Garment", "Category", "SubKey", "Key")
+                        .IsUnique();
+
+                    b.ToTable("DesignCatalogOptions", "write");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-4000-8000-000000000000"),
+                            Category = "garment",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "blazer",
+                            IsActive = true,
+                            Key = "blazer",
+                            NameAr = "بليزر",
+                            NameEn = "Blazer",
+                            SortOrder = 1,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000002-0000-4000-8000-000000000000"),
+                            Category = "garment",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "dress",
+                            IsActive = true,
+                            Key = "dress",
+                            NameAr = "فستان",
+                            NameEn = "Dress",
+                            SortOrder = 2,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000003-0000-4000-8000-000000000000"),
+                            Category = "garment",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "shirt",
+                            IsActive = true,
+                            Key = "shirt",
+                            NameAr = "قميص",
+                            NameEn = "Shirt",
+                            SortOrder = 3,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000004-0000-4000-8000-000000000000"),
+                            Category = "style",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "blazer",
+                            IsActive = true,
+                            Key = "classic",
+                            NameAr = "كلاسيكي",
+                            NameEn = "Classic",
+                            SortOrder = 4,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000005-0000-4000-8000-000000000000"),
+                            Category = "style",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "blazer",
+                            IsActive = true,
+                            Key = "modern",
+                            NameAr = "عصري",
+                            NameEn = "Modern",
+                            SortOrder = 5,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000006-0000-4000-8000-000000000000"),
+                            Category = "style",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "dress",
+                            IsActive = true,
+                            Key = "classic",
+                            NameAr = "كلاسيكي",
+                            NameEn = "Classic",
+                            SortOrder = 6,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000007-0000-4000-8000-000000000000"),
+                            Category = "style",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "dress",
+                            IsActive = true,
+                            Key = "modern",
+                            NameAr = "عصري",
+                            NameEn = "Modern",
+                            SortOrder = 7,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000008-0000-4000-8000-000000000000"),
+                            Category = "style",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "shirt",
+                            IsActive = true,
+                            Key = "classic",
+                            NameAr = "كلاسيكي",
+                            NameEn = "Classic",
+                            SortOrder = 8,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000009-0000-4000-8000-000000000000"),
+                            Category = "style",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "shirt",
+                            IsActive = true,
+                            Key = "modern",
+                            NameAr = "عصري",
+                            NameEn = "Modern",
+                            SortOrder = 9,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000010-0000-4000-8000-000000000000"),
+                            Category = "color",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "olive",
+                            NameAr = "زيتي",
+                            NameEn = "Olive",
+                            SortOrder = 10,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000011-0000-4000-8000-000000000000"),
+                            Category = "color",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "black",
+                            NameAr = "أسود",
+                            NameEn = "Black",
+                            SortOrder = 11,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000012-0000-4000-8000-000000000000"),
+                            Category = "color",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "white",
+                            NameAr = "أبيض",
+                            NameEn = "White",
+                            SortOrder = 12,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000013-0000-4000-8000-000000000000"),
+                            Category = "color",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "navy",
+                            NameAr = "كحلي",
+                            NameEn = "Navy",
+                            SortOrder = 13,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000014-0000-4000-8000-000000000000"),
+                            Category = "fit",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "regular",
+                            NameAr = "عادي",
+                            NameEn = "Regular",
+                            SortOrder = 14,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000015-0000-4000-8000-000000000000"),
+                            Category = "fit",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "slim",
+                            NameAr = "ضيق",
+                            NameEn = "Slim",
+                            SortOrder = 15,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000016-0000-4000-8000-000000000000"),
+                            Category = "fit",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "relaxed",
+                            NameAr = "واسع",
+                            NameEn = "Relaxed",
+                            SortOrder = 16,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000017-0000-4000-8000-000000000000"),
+                            Category = "material",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "linen",
+                            NameAr = "كتان",
+                            NameEn = "Linen",
+                            SortOrder = 17,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000018-0000-4000-8000-000000000000"),
+                            Category = "material",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "cotton",
+                            NameAr = "قطن",
+                            NameEn = "Cotton",
+                            SortOrder = 18,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000019-0000-4000-8000-000000000000"),
+                            Category = "material",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "wool",
+                            NameAr = "صوف",
+                            NameEn = "Wool",
+                            SortOrder = 19,
+                            SubKey = ""
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000020-0000-4000-8000-000000000000"),
+                            Category = "detail",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "flap",
+                            NameAr = "جيب بغطاء",
+                            NameEn = "Flap pocket",
+                            SortOrder = 20,
+                            SubKey = "pocket"
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000021-0000-4000-8000-000000000000"),
+                            Category = "detail",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "patch",
+                            NameAr = "جيب ملتصق",
+                            NameEn = "Patch pocket",
+                            SortOrder = 21,
+                            SubKey = "pocket"
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000022-0000-4000-8000-000000000000"),
+                            Category = "extra",
+                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Garment = "",
+                            IsActive = true,
+                            Key = "initials",
+                            NameAr = "الأحرف الأولى",
+                            NameEn = "Initials",
+                            SortOrder = 22,
+                            SubKey = "initials"
+                        });
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.DesignDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BriefJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CurrentStep")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "Status");
+
+                    b.ToTable("DesignDrafts", "write");
                 });
 
             modelBuilder.Entity("NasijGradProject.Domain.Entities.DesignFile", b =>
@@ -362,6 +834,37 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                     b.ToTable("DesignRevisions", "write");
                 });
 
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.DesignerAvailability", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DesignerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Garment")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DesignerId", "Garment")
+                        .IsUnique();
+
+                    b.ToTable("DesignerAvailabilities", "write");
+                });
+
             modelBuilder.Entity("NasijGradProject.Domain.Entities.FabricEstimate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -404,6 +907,147 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                     b.HasIndex("DesignRevisionId");
 
                     b.ToTable("FabricEstimates", "write");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.IdempotencyRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ResponseJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "Scope", "Key")
+                        .IsUnique();
+
+                    b.ToTable("IdempotencyRecords", "write");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.JourneyRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BriefSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int?>("BudgetPiasters")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("DeadlineDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("DesignerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MeasurementSnapshotJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DraftId")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerId", "Status");
+
+                    b.HasIndex("DesignerId", "Status");
+
+                    b.ToTable("JourneyRequests", "write");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.JourneyRequestEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorRole")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FromStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId", "CreatedAtUtc");
+
+                    b.ToTable("JourneyRequestEvents", "write");
                 });
 
             modelBuilder.Entity("NasijGradProject.Domain.Entities.ManufacturingCapability", b =>
@@ -545,6 +1189,66 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                     b.HasIndex("CustomerId");
 
                     b.ToTable("Measurements", "write");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.MeasurementProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Arm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("Chest")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Garment")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<decimal?>("Height")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("Hips")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal?>("Shoulder")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Waist")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique();
+
+                    b.ToTable("MeasurementProfiles", "write");
                 });
 
             modelBuilder.Entity("NasijGradProject.Domain.Entities.OneTimePassword", b =>
@@ -945,6 +1649,40 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.Attachment", b =>
+                {
+                    b.HasOne("NasijGradProject.Domain.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.AttachmentReference", b =>
+                {
+                    b.HasOne("NasijGradProject.Domain.Entities.Attachment", "Attachment")
+                        .WithMany("References")
+                        .HasForeignKey("AttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NasijGradProject.Domain.Entities.DesignDraft", "Draft")
+                        .WithMany("AttachmentReferences")
+                        .HasForeignKey("DraftId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("NasijGradProject.Domain.Entities.JourneyRequest", "Request")
+                        .WithMany("AttachmentReferences")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Attachment");
+
+                    b.Navigation("Draft");
+
+                    b.Navigation("Request");
+                });
+
             modelBuilder.Entity("NasijGradProject.Domain.Entities.CustomerDeliveryAddress", b =>
                 {
                     b.HasOne("NasijGradProject.Domain.Entities.Customer", "Customer")
@@ -972,6 +1710,17 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                     b.Navigation("Designer");
 
                     b.Navigation("Request");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.DesignDraft", b =>
+                {
+                    b.HasOne("NasijGradProject.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("NasijGradProject.Domain.Entities.DesignFile", b =>
@@ -1037,6 +1786,15 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                     b.Navigation("Design");
                 });
 
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.DesignerAvailability", b =>
+                {
+                    b.HasOne("NasijGradProject.Domain.Entities.Designer", null)
+                        .WithMany()
+                        .HasForeignKey("DesignerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NasijGradProject.Domain.Entities.FabricEstimate", b =>
                 {
                     b.HasOne("NasijGradProject.Domain.Entities.DesignRevision", "DesignRevision")
@@ -1046,6 +1804,36 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                         .IsRequired();
 
                     b.Navigation("DesignRevision");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.JourneyRequest", b =>
+                {
+                    b.HasOne("NasijGradProject.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NasijGradProject.Domain.Entities.DesignDraft", "Draft")
+                        .WithOne("Request")
+                        .HasForeignKey("NasijGradProject.Domain.Entities.JourneyRequest", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Draft");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.JourneyRequestEvent", b =>
+                {
+                    b.HasOne("NasijGradProject.Domain.Entities.JourneyRequest", "Request")
+                        .WithMany("Events")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Request");
                 });
 
             modelBuilder.Entity("NasijGradProject.Domain.Entities.ManufacturingCapability", b =>
@@ -1063,6 +1851,17 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                 {
                     b.HasOne("NasijGradProject.Domain.Entities.Customer", "Customer")
                         .WithMany("Measurements")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.MeasurementProfile", b =>
+                {
+                    b.HasOne("NasijGradProject.Domain.Entities.Customer", "Customer")
+                        .WithMany()
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1177,6 +1976,11 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.Attachment", b =>
+                {
+                    b.Navigation("References");
+                });
+
             modelBuilder.Entity("NasijGradProject.Domain.Entities.Design", b =>
                 {
                     b.Navigation("Files");
@@ -1186,6 +1990,13 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                     b.Navigation("Reviews");
 
                     b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.DesignDraft", b =>
+                {
+                    b.Navigation("AttachmentReferences");
+
+                    b.Navigation("Request");
                 });
 
             modelBuilder.Entity("NasijGradProject.Domain.Entities.DesignRequest", b =>
@@ -1198,6 +2009,13 @@ namespace NasijGradProject.Infrastructure.Persistence.Write.Migrations
                     b.Navigation("FabricEstimates");
 
                     b.Navigation("TechPacks");
+                });
+
+            modelBuilder.Entity("NasijGradProject.Domain.Entities.JourneyRequest", b =>
+                {
+                    b.Navigation("AttachmentReferences");
+
+                    b.Navigation("Events");
                 });
 
             modelBuilder.Entity("NasijGradProject.Domain.Entities.Material", b =>

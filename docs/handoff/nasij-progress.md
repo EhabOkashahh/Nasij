@@ -93,8 +93,9 @@ See the question block sent to the user before step 1:
 ## Status
 
 - [x] Step 0 inventory + baseline
-- [ ] Contract doc
-- [ ] Migration + domain
+- [x] Contract doc (`6739d8f`)
+- [x] Migration + domain: 9 new tables, seeded catalog, designer availability for existing + new designers
+      (migration `20261215073513_CustomerDesignJourney`, 0 errors, 160/160 tests still pass)
 - [ ] Discovery
 - [ ] Sizing
 - [ ] Media
@@ -103,3 +104,12 @@ See the question block sent to the user before step 1:
 - [ ] Tracking + designer
 - [ ] Tests
 - [ ] Final handoff
+
+## Decisions from the question round
+
+- Local PostgreSQL: none on this machine. The only database is hosted Supabase, which must not be contacted or
+  migrated. DB tests and smoke run stay NOT VERIFIED unless a disposable local PostgreSQL becomes available.
+- Designer availability: new seeded catalog + availability tables (implemented).
+- Designer reviews: read existing `DesignReviews` via `Designs` (read-only).
+- Measurements: new `MeasurementProfiles` table; legacy `Measurements` untouched.
+- Attachment storage: new `IAttachmentStorage` with local disk root from configuration; 503 when unset.

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using MediatR;
 using NasijGradProject.Application.Common.Interfaces;
 using NasijGradProject.Application.Common.Models;
+using NasijGradProject.Domain.Design;
 using NasijGradProject.Domain.Entities;
 using NasijGradProject.Domain.Enums;
 using NasijGradProject.Domain.Exceptions;
@@ -48,6 +49,20 @@ public sealed class RegisterUserCommandHandler(
             UserId = user.Id,
             RoleId = identityRole.Id
         });
+
+        // Journey discovery: a new designer starts available for every seeded garment.
+        if (user is Designer designer)
+        {
+            foreach (var garment in JourneyCatalog.Garments)
+            {
+                db.DesignerAvailabilities.Add(new DesignerAvailability
+                {
+                    DesignerId = designer.Id,
+                    Garment = garment,
+                    IsAvailable = true
+                });
+            }
+        }
 
         await db.SaveChangesAsync(cancellationToken);
 

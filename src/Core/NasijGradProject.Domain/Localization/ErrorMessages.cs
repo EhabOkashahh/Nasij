@@ -135,6 +135,82 @@ public static class ErrorMessages
         [ErrorCodes.DesignRevisionNumberConflict] = (
             "A newer revision was added at the same time. Reload the design and try again.",
             "أُضيفت نسخة أحدث في الوقت نفسه. أعد تحميل التصميم وحاول مجددًا."),
+
+        [ErrorCodes.DesignerNotFound] = (
+            "We couldn't find that designer.",
+            "تعذّر العثور على هذا المصمم."),
+
+        [ErrorCodes.MeasurementProfileNotFound] = (
+            "You have not saved your measurements yet.",
+            "لم تحفظ مقاساتك بعد."),
+
+        [ErrorCodes.AttachmentNotFound] = (
+            "We couldn't find that file.",
+            "تعذّر العثور على هذا الملف."),
+
+        [ErrorCodes.AttachmentInUse] = (
+            "This file is used in a draft or a submitted request and cannot be deleted.",
+            "هذا الملف مستخدم في مسودة أو طلب مُرسل ولا يمكن حذفه."),
+
+        [ErrorCodes.AttachmentTooLarge] = (
+            "The file is larger than the allowed size.",
+            "حجم الملف أكبر من المسموح."),
+
+        [ErrorCodes.AttachmentTypeNotAllowed] = (
+            "This file type is not allowed here.",
+            "نوع هذا الملف غير مسموح هنا."),
+
+        [ErrorCodes.StorageNotConfigured] = (
+            "File storage is not configured on this server.",
+            "تخزين الملفات غير مُعدّ على هذا الخادم."),
+
+        [ErrorCodes.DraftNotFound] = (
+            "We couldn't find that draft.",
+            "تعذّر العثور على هذه المسودة."),
+
+        [ErrorCodes.DraftSubmitted] = (
+            "This draft was already submitted and cannot be changed.",
+            "تم إرسال هذه المسودة بالفعل ولا يمكن تعديلها."),
+
+        [ErrorCodes.DraftAlreadySubmitted] = (
+            "This draft was already submitted.",
+            "تم إرسال هذه المسودة بالفعل."),
+
+        [ErrorCodes.PreconditionRequired] = (
+            "The If-Match header is required.",
+            "ترويسة If-Match مطلوبة."),
+
+        [ErrorCodes.PreconditionFailed] = (
+            "This draft changed since you loaded it. Reload it and try again.",
+            "تغيّرت هذه المسودة منذ فتحها. أعد تحميلها وحاول مجددًا."),
+
+        [ErrorCodes.IdempotencyKeyReused] = (
+            "This Idempotency-Key was already used with a different request.",
+            "تم استخدام مفتاح Idempotency-Key هذا مسبقًا مع طلب مختلف."),
+
+        [ErrorCodes.IdempotencyKeyRequired] = (
+            "The Idempotency-Key header is required.",
+            "ترويسة Idempotency-Key مطلوبة."),
+
+        [ErrorCodes.RequestNotFound] = (
+            "We couldn't find that request.",
+            "تعذّر العثور على هذا الطلب."),
+
+        [ErrorCodes.InvalidStatusTransition] = (
+            "This change is not allowed in the current status.",
+            "هذا التغيير غير مسموح في الحالة الحالية."),
+
+        [ErrorCodes.ShirtSizingRequiresApproval] = (
+            "Guided measurements for shirts are not available yet.",
+            "المقاسات الموجّهة للقمصان غير متاحة بعد."),
+
+        [ErrorCodes.DesignOptionUnavailable] = (
+            "One of the selected options is not available for this designer.",
+            "أحد الخيارات المحددة غير متاح لهذا المصمم."),
+
+        [ErrorCodes.JourneyValidationFailed] = (
+            "Some fields need your attention before we can continue.",
+            "بعض الحقول تحتاج إلى مراجعتك قبل المتابعة."),
     };
 
     public static string Get(string code, string locale, params object?[] args)

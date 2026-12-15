@@ -35,4 +35,25 @@ public static class ErrorCodes
     public const string DesignRevisionNotFound = "design_revision_not_found";
     public const string DesignArchived = "design_archived";
     public const string DesignRevisionNumberConflict = "design_revision_number_conflict";
+
+    // Customer design journey
+    public const string DesignerNotFound = "designer_not_found";
+    public const string MeasurementProfileNotFound = "measurement_profile_not_found";
+    public const string AttachmentNotFound = "attachment_not_found";
+    public const string AttachmentInUse = "attachment_in_use";
+    public const string AttachmentTooLarge = "attachment_too_large";
+    public const string AttachmentTypeNotAllowed = "attachment_type_not_allowed";
+    public const string StorageNotConfigured = "storage_not_configured";
+    public const string DraftNotFound = "draft_not_found";
+    public const string DraftSubmitted = "draft_submitted";
+    public const string DraftAlreadySubmitted = "draft_already_submitted";
+    public const string PreconditionRequired = "precondition_required";
+    public const string PreconditionFailed = "precondition_failed";
+    public const string IdempotencyKeyReused = "idempotency_key_reused";
+    public const string IdempotencyKeyRequired = "idempotency_key_required";
+    public const string RequestNotFound = "request_not_found";
+    public const string InvalidStatusTransition = "invalid_status_transition";
+    public const string ShirtSizingRequiresApproval = "shirt_sizing_requires_approval";
+    public const string DesignOptionUnavailable = "design_option_unavailable";
+    public const string JourneyValidationFailed = "journey_validation_failed";
 }
